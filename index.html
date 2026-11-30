@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v81</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v82</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -641,6 +641,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   <button class="btn btn-primary" onclick="exportPhotos()">📷 ZIP</button>
   <button class="btn btn-primary" id="syncBarBtn" onclick="forceSyncNow()">☁️ Sync</button>
   <button class="btn btn-red" onclick="resetAll()">🗑️ Eliminar</button>
+  <button class="btn btn-gray" onclick="cambiarMiClave()">🔑 Cambiar mi contraseña</button>
   <button class="btn btn-gray" onclick="cerrarSesionApp()">🚪 Salir</button>
 </div>
 
@@ -882,8 +883,23 @@ function registrarAccion(accion, detalle){
     localStorage.setItem('nocAuditoria', JSON.stringify(arr));
   } catch(e){}
 }
-function iniciarSesionGuardada(){
+async function cargarUsuariosDesdeDrive(){
+  try {
+    const r = await leerIndiceDrive();
+    if (!r || !r.ok) return;
+    const remote = JSON.parse(r.content);
+    const lista = remote.evidMeta && remote.evidMeta.usuarios;
+    if (!Array.isArray(lista) || !lista.length) return;
+    const mapU = {};
+    usuarios.forEach(u => { if (u && u.usuario) mapU[String(u.usuario).toLowerCase()] = u; });
+    lista.forEach(u => { if (u && u.usuario && u.pass) mapU[String(u.usuario).toLowerCase()] = u; });
+    usuarios = Object.values(mapU).slice(0, MAX_USUARIOS);
+    guardarUsuarios();
+  } catch(e){}
+}
+async function iniciarSesionGuardada(){
   cargarUsuarios();
+  await Promise.race([cargarUsuariosDesdeDrive(), new Promise(r => setTimeout(r, 6000))]);
   let id = null;
   try { const s = JSON.parse(localStorage.getItem('nocSesion') || 'null'); id = s && s.id; } catch(e){}
   if (id) usuarioActual = usuarios.find(x => x.id === id) || null;
@@ -941,7 +957,7 @@ function crearUsuario(){
   if (usuarios.length >= MAX_USUARIOS){ toast('⚠ Límite de ' + MAX_USUARIOS + ' usuarios alcanzado'); return; }
   if (usuarios.some(x => String(x.usuario).toLowerCase() === usr)){ toast('⚠ Ese usuario ya existe'); return; }
   usuarios.push({ id:'u_' + Date.now().toString(36), usuario:usr, nombre:nom, cedula:ced, telefono:tel, pass:hashPass(pass), admin:adm, creado:Date.now() });
-  guardarUsuarios();
+  guardarUsuarios(); markDirty(); scheduleSync();
   registrarAccion('Usuario creado', usr + (adm ? ' (administrador)' : ''));
   ['nuNombre','nuCedula','nuTelefono','nuUser','nuPass'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('nuAdmin').checked = false;
@@ -951,7 +967,7 @@ function crearUsuario(){
 function cambiarRolUsuario(id){
   const u = usuarios.find(x => x.id === id); if (!u || u.id === (usuarioActual && usuarioActual.id)) return;
   u.admin = !u.admin;
-  guardarUsuarios();
+  guardarUsuarios(); markDirty(); scheduleSync();
   registrarAccion('Rol modificado', u.usuario + (u.admin ? ' → administrador' : ' → usuario'));
   renderUsuarios();
 }
@@ -961,7 +977,7 @@ function borrarUsuario(id){
   if (u.admin && usuarios.filter(x => x.admin).length <= 1){ toast('⚠ Debe quedar al menos un administrador'); return; }
   if (!confirm('¿Eliminar al usuario ' + u.usuario + '?')) return;
   usuarios = usuarios.filter(x => x.id !== id);
-  guardarUsuarios();
+  guardarUsuarios(); markDirty(); scheduleSync();
   registrarAccion('Usuario eliminado', u.usuario);
   renderUsuarios();
 }
@@ -991,7 +1007,7 @@ function importarUsuarios(input){
         if (idx >= 0) usuarios[idx] = limpio; else if (usuarios.length < MAX_USUARIOS) usuarios.push(limpio);
         n++;
       });
-      guardarUsuarios();
+      guardarUsuarios(); markDirty(); scheduleSync();
       registrarAccion('Usuarios importados', n + ' usuario(s)');
       renderUsuarios();
       toast('✓ ' + n + ' usuario(s) importados');
@@ -1000,12 +1016,23 @@ function importarUsuarios(input){
   };
   reader.readAsText(archivo);
 }
+function cambiarMiClave(){
+  if (!usuarioActual){ toast('⚠ Inicia sesión primero'); return; }
+  const actual = prompt('Contraseña actual:'); if (actual === null) return;
+  if (usuarioActual.pass !== hashPass(actual)){ toast('⚠ Contraseña actual incorrecta'); return; }
+  const nueva = prompt('Nueva contraseña:'); if (!nueva) return;
+  if (nueva.length < 4){ toast('⚠ La contraseña debe tener al menos 4 caracteres'); return; }
+  usuarioActual.pass = hashPass(nueva);
+  guardarUsuarios(); markDirty(); scheduleSync();
+  registrarAccion('Contraseña propia cambiada', usuarioActual.usuario);
+  toast('✓ Contraseña actualizada');
+}
 function cambiarClaveUsuario(id){
   const u = usuarios.find(x => x.id === id); if (!u) return;
   const nueva = prompt('Nueva contraseña para ' + u.usuario + ':');
   if (!nueva) return;
   u.pass = hashPass(nueva);
-  guardarUsuarios();
+  guardarUsuarios(); markDirty(); scheduleSync();
   registrarAccion('Contraseña cambiada', u.usuario);
   renderUsuarios();
   toast('✓ Contraseña actualizada');
@@ -1761,6 +1788,14 @@ function applyRemoteIndex(remote){
   const hiddenSet = new Set((DB.hiddenClients || []).map(x => String(x).trim()));
   DB.customClients = (DB.customClients || []).filter(c => c && c.codigo && !hiddenSet.has(String(c.codigo).trim()));
   DB.evidMeta = Object.assign({}, DB.evidMeta || {}, remote.evidMeta || {});
+  const usuariosRemotos = remote.evidMeta && remote.evidMeta.usuarios;
+  if (Array.isArray(usuariosRemotos)){
+    const mapU = {};
+    usuarios.forEach(u => { if (u && u.usuario) mapU[String(u.usuario).toLowerCase()] = u; });
+    usuariosRemotos.forEach(u => { if (u && u.usuario && u.pass) mapU[String(u.usuario).toLowerCase()] = u; });
+    usuarios = Object.values(mapU).slice(0, MAX_USUARIOS);
+    guardarUsuarios();
+  }
   DB.month = getMesAnioActual();
   if (remote.resp) DB.resp = remote.resp;
   if (remote.comp) DB.comp = remote.comp;
@@ -1799,6 +1834,7 @@ function buildIndex(){
   const evidMeta = {};
   const sup = DB.evid['super_sig'];
   if (sup && typeof sup === 'object' && sup.filename) evidMeta.super_sig = { filename: sup.filename, fileId: sup.fileId || null };
+  evidMeta.usuarios = usuarios;
   return { version: 10, month: DB.month, resp: DB.resp, comp: DB.comp, autoSync: DB.autoSync, visits: visitsSerializable, customClients: DB.customClients, hiddenClients: DB.hiddenClients, photosMeta, evidMeta, updatedAt: new Date().toISOString() };
 }
 function setSyncProgress(pct){ const el = document.getElementById('syncProgress'); if (el) el.style.width = pct + '%'; }
@@ -5020,7 +5056,7 @@ function markdownToHtml(md) {
   return html;
 }
 async function initApp(){
-  iniciarSesionGuardada();
+  await iniciarSesionGuardada();
   desactivarTombstones();
   setSyncBadge('⏳ Cargando local…','info');
   // localForage se necesita para leer los datos locales; el resto se carga al usarse.
@@ -5685,7 +5721,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=81').then(function(r){ if (r) r.update(); }).catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=82').then(function(r){ if (r) r.update(); }).catch(function(){}); });
 }
 </script>
 </body>

@@ -443,7 +443,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v73</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v74</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -632,6 +632,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   <button class="btn btn-primary" data-admin onclick="antiTajadaManual()" title="Restaura clientes ocultos o borrados por error">🛡️ Anti TAJADA</button>
   <button class="btn btn-primary" data-admin onclick="reconstruirVisitasDesdeFotos()" title="Crea visitas que tengan fotos pero ya no estén en la agenda">♻️ Recuperar visitas</button>
   <button class="btn btn-primary" data-admin onclick="restaurarArchivoVisitas()" title="Restaura visitas archivadas">📦 Restaurar archivo</button>
+  <button class="btn btn-primary" data-admin onclick="restablecerDesdeDrive()" title="Reemplaza las visitas locales por las de Drive">🧲 Restablecer desde Drive</button>
   <button class="btn btn-primary" onclick="loadFromCloud(true).then(() => toast('✓ Datos actualizados desde Drive'))">🔄 Actualizar datos</button>
   <button class="btn btn-primary" onclick="exportPhotos()">📷 ZIP</button>
   <button class="btn btn-primary" id="syncBarBtn" onclick="forceSyncNow()">☁️ Sync</button>
@@ -1085,7 +1086,7 @@ function sanitizeDB(){
   }
   for (const cod in DB.visits){
     if (!Array.isArray(DB.visits[cod])){ const v = DB.visits[cod]; if (v && typeof v === 'object'){ DB.visits[cod] = [v]; } else { DB.visits[cod] = []; continue; } }
-    DB.visits[cod] = DB.visits[cod].filter(v => v && typeof v === 'object');
+    DB.visits[cod] = DB.visits[cod].filter(v => v && typeof v === 'object' && (v.fecha || v.obs || v.estado !== 'Pendiente' || (v.firma && v.firma.filename) || (Array.isArray(v.materiales) && v.materiales.length)));
     DB.visits[cod].forEach(v => {
       if (!v.id) v.id = 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
       if (typeof v.fecha !== 'string') v.fecha = '';
@@ -1996,7 +1997,29 @@ function restaurarArchivoVisitas(){
   toast(n ? ('✓ ' + n + ' visita(s) restaurada(s)') : '✓ No hay visitas archivadas');
   return n;
 }
-function allClients(){ const hidden = new Set((DB.hiddenClients || []).map(x => String(x).trim()).filter(x => !esAntiTajada(x))); return CLIENTES.filter(c => !hidden.has(String(c.codigo).trim())).concat((DB.customClients || []).filter(c => !hidden.has(String(c.codigo).trim()))); }
+async function restablecerDesdeDrive(){
+  if (!esAdmin()){ toast('⚠ Solo administradores'); return; }
+  if (!confirm('¿RESTABLECER las visitas desde Drive?\n\nSe reemplazan las visitas de este equipo por las de Drive.\nLas fotos guardadas en el equipo se conservan.\n\n¿Continuar?')) return;
+  setSyncBadge('📥 Restableciendo…','info');
+  const r = await leerIndiceDrive();
+  if (!r || !r.ok){ toast('⚠ No se pudo leer Drive'); return; }
+  try {
+    const remote = JSON.parse(r.content);
+    const visits = {};
+    for (const cod in (remote.visits || {})) visits[cod] = safeArray(remote.visits[cod]).filter(v => v && v.id);
+    DB.visits = visits;
+    if (Array.isArray(remote.customClients)) DB.customClients = remote.customClients;
+    if (Array.isArray(remote.hiddenClients)) DB.hiddenClients = remote.hiddenClients;
+    sanitizeDB();
+    aplicarAntiTajada();
+    await saveLocal();
+    markDirty(); scheduleSync();
+    renderAgenda(); renderEvid(); renderResumen();
+    registrarAccion('Restablecido desde Drive', Object.values(visits).reduce((s, a) => s + a.length, 0) + ' visita(s)');
+    toast('✓ Visitas restablecidas desde Drive');
+  } catch(e){ toast('⚠ Error al restablecer: ' + (e && e.message ? e.message : 'intenta de nuevo')); }
+}
+function allClients(){ const hidden = new Set((DB.hiddenClients || []).map(x => String(x).trim()).filter(x => !esAntiTajada(x) && getVisits(x).length === 0)); return CLIENTES.filter(c => !hidden.has(String(c.codigo).trim())).concat((DB.customClients || []).filter(c => !hidden.has(String(c.codigo).trim()))); }
 function aplicarPermisos(){
   const admin = esAdmin();
   document.querySelectorAll('#moreActionsMenu [data-admin]').forEach(el => { el.style.display = admin ? '' : 'none'; });
@@ -5594,7 +5617,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=73').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=74').catch(function(){}); });
 }
 </script>
 </body>

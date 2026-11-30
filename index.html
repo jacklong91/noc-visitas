@@ -260,28 +260,53 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
 .bottom-nav {
   position:fixed;bottom:0;left:0;right:0;
   display:flex;justify-content:space-around;gap:6px;
-  background:linear-gradient(180deg,rgba(10,15,30,.78),rgba(8,12,24,.98));
-  border-top:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(180deg,rgba(8,12,24,.82),rgba(5,8,18,.99));
+  border-top:1px solid rgba(255,255,255,.14);
   z-index:100;
-  box-shadow:0 -6px 24px rgba(0,0,0,.5);
-  padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 -8px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));
   backdrop-filter:blur(10px);
 }
 .bottom-nav .tab {
+  --tc:#38bdf8;--tint:rgba(56,189,248,.22);
   flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  padding:5px 2px;font-size:.64rem;font-weight:800;letter-spacing:.02em;color:var(--muted);
-  cursor:pointer;position:relative;transition:all .2s;
-  border-radius:14px;border:1px solid transparent;
+  padding:6px 2px;font-size:.6rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);
+  cursor:pointer;position:relative;overflow:hidden;transition:all .22s ease;
+  border-radius:16px;border:1px solid rgba(255,255,255,.08);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
 }
+.bottom-nav .tab:nth-child(1){--tc:#38bdf8;--tint:rgba(56,189,248,.24)}
+.bottom-nav .tab:nth-child(2){--tc:#c084fc;--tint:rgba(192,132,252,.24)}
+.bottom-nav .tab:nth-child(3){--tc:#4ade80;--tint:rgba(74,222,128,.24)}
+.bottom-nav .tab:nth-child(4){--tc:#fbbf24;--tint:rgba(251,191,36,.24)}
 .bottom-nav .tab .bn-ico {
-  width:30px;height:30px;display:flex;align-items:center;justify-content:center;
-  border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);
-  transition:all .2s;
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+  color:var(--tc);transition:all .22s ease;
 }
-.bottom-nav .tab .bn-ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bottom-nav .tab.active {color:var(--accent);border-color:rgba(56,189,248,.35);background:linear-gradient(180deg,rgba(56,189,248,.16),rgba(56,189,248,.05));box-shadow:0 4px 14px rgba(56,189,248,.18),inset 0 1px 0 rgba(255,255,255,.08)}
-.bottom-nav .tab.active .bn-ico {background:linear-gradient(135deg,#38bdf8,#0ea5e9);border-color:rgba(255,255,255,.35);color:#04121f;box-shadow:0 3px 10px rgba(56,189,248,.45);transform:translateY(-1px)}
-.bottom-nav .tab:active {transform:scale(.96)}
+.bottom-nav .tab .bn-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav .tab:hover{transform:translateY(-3px);color:var(--tc);border-color:var(--tc);box-shadow:0 8px 18px var(--tint)}
+.bottom-nav .tab.active {
+  color:#fff;border-color:var(--tc);
+  background:linear-gradient(180deg,var(--tint),rgba(0,0,0,.25));
+  box-shadow:0 6px 20px var(--tint),0 0 0 1px var(--tc),inset 0 1px 0 rgba(255,255,255,.2);
+  animation:navGlow 2.4s ease-in-out infinite;
+}
+.bottom-nav .tab.active .bn-ico {
+  background:var(--tc);border-color:rgba(255,255,255,.5);color:#06111f;
+  box-shadow:0 0 16px var(--tc);transform:translateY(-2px) scale(1.08);
+  animation:navPop .4s ease;
+}
+.bottom-nav .tab.active::after {
+  content:'';position:absolute;top:0;bottom:0;left:-45%;width:40%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
+  transform:skewX(-22deg);animation:navShine 3s linear infinite;pointer-events:none;
+}
+@keyframes navGlow{0%,100%{box-shadow:0 6px 20px var(--tint),0 0 0 1px var(--tc),inset 0 1px 0 rgba(255,255,255,.2)}50%{box-shadow:0 8px 28px var(--tint),0 0 14px var(--tc),inset 0 1px 0 rgba(255,255,255,.3)}}
+@keyframes navPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:translateY(-2px) scale(1.08)}}
+@keyframes navShine{0%{left:-45%}100%{left:120%}}
+.bottom-nav .tab:active {transform:scale(.94)}
 
 .more-actions-menu {
   position:fixed;bottom:72px;right:16px;
@@ -381,6 +406,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
       <p style="display:flex; justify-content:center; gap:6px; margin-top:2px;">
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v68</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -5326,7 +5352,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=67').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=68').catch(function(){}); });
 }
 </script>
 </body>

@@ -562,6 +562,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   <button class="btn btn-green" onclick="exportExcel()">⬇️ Excel</button>
   <button class="btn btn-primary" onclick="abrirInformeMateriales()">🧰 Materiales</button>
   <button class="btn btn-primary" onclick="antiTajadaManual()" title="Restaura clientes ocultos o borrados por error">🛡️ Anti TAJADA</button>
+  <button class="btn btn-primary" onclick="reconstruirVisitasDesdeFotos()" title="Crea visitas que tengan fotos pero ya no estén en la agenda">♻️ Recuperar visitas</button>
   <button class="btn btn-primary" onclick="exportPhotos()">📷 ZIP</button>
   <button class="btn btn-primary" id="syncBarBtn" onclick="forceSyncNow()">☁️ Sync</button>
   <button class="btn btn-red" onclick="resetAll()">🗑️ Eliminar</button>
@@ -1753,6 +1754,27 @@ async function antiTajadaManual(){
   renderAgenda(); renderEvid(); renderResumen();
   toast('🛡️ Anti TAJADA: ' + antiTajada.length + ' cliente(s) protegido(s). Recargando…');
   setTimeout(() => location.reload(), 1200);
+}
+function reconstruirVisitasDesdeFotos(){
+  let creadas = 0;
+  const ahora = new Date().toISOString();
+  for (const cod in DB.photos){
+    const fotos = safeArray(DB.photos[cod]);
+    const fechas = Array.from(new Set(fotos.map(p => p && p.fechaVisita).filter(Boolean)));
+    if (!fechas.length) continue;
+    const arr = ensureVisitsArr(cod);
+    for (const fecha of fechas){
+      if (arr.some(v => v && v.fecha === fecha)) continue;
+      const di = fechaADiaIndex(fecha);
+      const nv = { id:'v_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), fecha:fecha, hora:'', tipoVisita:'Rutina', estado:'Realizada', obs:'Visita recuperada desde fotos', gps:null, days:(di >= 0 ? [di] : []), materiales:[], updatedAt:ahora };
+      arr.push(nv);
+      fotos.forEach(p => { if (p && p.fechaVisita === fecha && !p.visitId) p.visitId = nv.id; });
+      creadas++;
+    }
+  }
+  if (creadas){ save(); renderAgenda(); renderEvid(); }
+  toast(creadas ? ('✓ ' + creadas + ' visita(s) recuperada(s) desde fotos') : '✓ No faltaban visitas con fotos');
+  return creadas;
 }
 function statusClass(e){ return e === 'Realizada' ? 'r' : e === 'Pendiente' ? 'p' : e === 'No Realizada' ? 'n' : 's'; }
 function getClientByCode(cod){ const c = (DB.customClients || []).find(x => String(x.codigo).trim() === String(cod).trim()); if (c) return c; return CLIENTES.find(x => String(x.codigo).trim() === String(cod).trim()) || null; }
@@ -5290,7 +5312,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=63').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=64').catch(function(){}); });
 }
 </script>
 </body>

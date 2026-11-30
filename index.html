@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v76</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v77</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -638,6 +638,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   <button class="btn btn-primary" data-admin onclick="reconstruirVisitasDesdeFotos()" title="Crea visitas que tengan fotos pero ya no estén en la agenda">♻️ Recuperar visitas</button>
   <button class="btn btn-primary" data-admin onclick="restaurarArchivoVisitas()" title="Restaura visitas archivadas">📦 Restaurar archivo</button>
   <button class="btn btn-primary" data-admin onclick="restablecerDesdeDrive()" title="Reemplaza las visitas locales por las de Drive">🧲 Restablecer desde Drive</button>
+  <button class="btn btn-primary" data-admin onclick="unificarClientesDuplicados()" title="Fusiona clientes con el mismo nombre y conserva todas sus visitas">🔀 Unificar duplicados</button>
   <button class="btn btn-primary" onclick="loadFromCloud(true).then(() => toast('✓ Datos actualizados desde Drive'))">🔄 Actualizar datos</button>
   <button class="btn btn-primary" onclick="exportPhotos()">📷 ZIP</button>
   <button class="btn btn-primary" id="syncBarBtn" onclick="forceSyncNow()">☁️ Sync</button>
@@ -2020,24 +2021,53 @@ async function restablecerDesdeDrive(){
     await saveLocal();
     markDirty(); scheduleSync();
     renderAgenda(); renderEvid(); renderResumen();
+    unificarClientesDuplicados();
     registrarAccion('Restablecido desde Drive', Object.values(visits).reduce((s, a) => s + a.length, 0) + ' visita(s)');
     toast('✓ Visitas restablecidas desde Drive');
   } catch(e){ toast('⚠ Error al restablecer: ' + (e && e.message ? e.message : 'intenta de nuevo')); }
 }
 function normNombreCliente(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9áéíóúñ]+/g, ' ').trim(); }
+function unificarClientesDuplicados(){
+  if (!esAdmin()) return 0;
+  const map = new Map();
+  CLIENTES.forEach(c => { const cod = String(c.codigo).trim(); if (cod) map.set(cod, c); });
+  (DB.customClients || []).forEach(c => { const cod = String(c && c.codigo).trim(); if (cod) map.set(cod, c); });
+  const grupos = new Map();
+  Array.from(map.values()).forEach(c => {
+    const key = normNombreCliente(c.nombre || c.usuario || c.codigo) || String(c.codigo);
+    if (!grupos.has(key)) grupos.set(key, []);
+    grupos.get(key).push(c);
+  });
+  let cambiados = 0;
+  grupos.forEach(clientes => {
+    if (clientes.length < 2) return;
+    clientes.sort((a, b) => getVisits(b.codigo).length - getVisits(a.codigo).length);
+    const keeper = clientes[0];
+    clientes.slice(1).forEach(other => {
+      const codOther = String(other.codigo).trim();
+      const codKeep = String(keeper.codigo).trim();
+      if (codOther === codKeep) return;
+      const arrKeep = ensureVisitsArr(codKeep);
+      getVisits(codOther).forEach(v => { if (v && v.id && !arrKeep.some(x => x && x.id === v.id)) arrKeep.push(v); });
+      const fotos = safeArray(DB.photos[codOther]);
+      if (fotos.length) DB.photos[codKeep] = safeArray(DB.photos[codKeep]).concat(fotos);
+      if (!DB.hiddenClients.includes(codOther)) DB.hiddenClients.push(codOther);
+      DB.customClients = DB.customClients.filter(c => String(c.codigo).trim() !== codOther);
+      delete DB.visits[codOther]; delete DB.photos[codOther];
+      delete editingVisitId[codOther]; formsAbiertos.delete(codOther);
+      cambiados++;
+    });
+  });
+  if (cambiados){ registrarAccion('Duplicados unificados', cambiados + ' cliente(s) fusionado(s)'); save(); renderAgenda(); renderEvid(); renderResumen(); }
+  toast(cambiados ? ('✓ ' + cambiados + ' duplicado(s) unificado(s)') : '✓ No hay duplicados');
+  return cambiados;
+}
 function allClients(){
   const hidden = new Set((DB.hiddenClients || []).map(x => String(x).trim()).filter(x => !esAntiTajada(x) && getVisits(x).length === 0));
   const map = new Map();
   CLIENTES.forEach(c => { const cod = String(c.codigo).trim(); if (cod) map.set(cod, c); });
   (DB.customClients || []).forEach(c => { const cod = String(c && c.codigo).trim(); if (cod) map.set(cod, c); });
-  const mejores = new Map();
-  Array.from(map.values()).filter(c => !hidden.has(String(c.codigo).trim())).forEach(c => {
-    const key = normNombreCliente(c.nombre || c.usuario || c.codigo) || String(c.codigo);
-    const n = getVisits(c.codigo).length;
-    const prev = mejores.get(key);
-    if (!prev || n > prev.n) mejores.set(key, { c, n });
-  });
-  return Array.from(mejores.values()).map(x => x.c);
+  return Array.from(map.values()).filter(c => !hidden.has(String(c.codigo).trim()));
 }
 function aplicarPermisos(){
   const admin = esAdmin();
@@ -5636,7 +5666,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=76').then(function(r){ if (r) r.update(); }).catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=77').then(function(r){ if (r) r.update(); }).catch(function(){}); });
 }
 </script>
 </body>

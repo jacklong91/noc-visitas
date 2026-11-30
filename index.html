@@ -443,7 +443,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v70</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v71</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -753,7 +753,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
 <div class="modal-bg" id="materialesModal"><div class="modal" style="max-width:760px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">🧰 Informe de materiales usados por visita</h3><button class="btn btn-gray btn-sm" onclick="cerrarInformeMateriales()">✕</button></div><div class="row2" style="align-items:end;margin-bottom:12px"><div><label>PERIODO</label><select id="matInfMes" onchange="renderInformeMateriales()"></select></div><div style="font-size:.72rem;color:var(--muted);line-height:1.5">Detalle por visita, cantidades y totales por material.</div></div><div id="materialesKpis" class="inf-kpis"></div><div class="inf-wrap" id="materialesPreview"></div><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="descargarInformeMaterialesExcel()">📥 Descargar Excel</button><button class="btn btn-gray" style="flex:1" onclick="cerrarInformeMateriales()">Cerrar</button></div></div></div>
 <div class="modal-bg" id="materialModal"><div class="modal" style="max-width:420px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem" id="matModalTitle">🧰 Material</h3><button class="btn btn-gray btn-sm" onclick="cerrarMaterialModal()">✕</button></div><div id="matModalFields"></div><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="guardarMaterialModal()">✓ Guardar</button><button class="btn btn-gray" style="flex:1" onclick="cerrarMaterialModal()">Cancelar</button></div></div></div>
 <div class="login-bg" id="loginModal"><div class="login-box"><h3>🔐 Registro de Visitas</h3><p>Ingresa con tu usuario y contraseña.</p><input id="loginUser" placeholder="Usuario" autocomplete="username"><input id="loginPass" type="password" placeholder="Contraseña" autocomplete="current-password"><label style="display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--muted);margin:2px 0 8px"><input type="checkbox" id="loginRemember" checked style="width:auto"> Recordar en este dispositivo</label><button class="btn btn-green btn-block" onclick="hacerLoginApp()">Ingresar</button><div id="loginError" style="color:var(--danger);font-size:.75rem;margin-top:10px;min-height:16px"></div></div></div>
-<div class="modal-bg" id="usuariosModal"><div class="modal" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">👥 Usuarios (máx. 6)</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('usuariosModal').classList.remove('open')">✕</button></div><div id="usuariosList"></div><div style="border-top:1px dashed rgba(255,255,255,.15);margin-top:12px;padding-top:12px"><label>NOMBRE COMPLETO</label><input id="nuNombre" placeholder="Nombre y apellido"><div class="row2"><div><label>CÉDULA</label><input id="nuCedula" placeholder="V-12345678"></div><div><label>TELÉFONO</label><input id="nuTelefono" placeholder="0414-1234567"></div></div><div class="row2"><div><label>USUARIO</label><input id="nuUser" placeholder="usuario"></div><div><label>CONTRASEÑA</label><input id="nuPass" type="password" placeholder="contraseña"></div></div><label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="nuAdmin" style="width:auto"> Administrador</label><button class="btn btn-green btn-block" style="margin-top:12px" onclick="crearUsuario()">➕ Crear usuario</button></div></div></div>
+<div class="modal-bg" id="usuariosModal"><div class="modal" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">👥 Usuarios (máx. 6)</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('usuariosModal').classList.remove('open')">✕</button></div><div id="usuariosList"></div><div class="row2" style="margin-top:10px"><button class="btn btn-primary" onclick="exportarUsuarios()">📤 Exportar usuarios</button><label class="btn btn-primary" style="cursor:pointer;text-align:center">📥 Importar<input type="file" accept=".json" style="display:none" onchange="importarUsuarios(this)"></label></div><div style="border-top:1px dashed rgba(255,255,255,.15);margin-top:12px;padding-top:12px"><label>NOMBRE COMPLETO</label><input id="nuNombre" placeholder="Nombre y apellido"><div class="row2"><div><label>CÉDULA</label><input id="nuCedula" placeholder="V-12345678"></div><div><label>TELÉFONO</label><input id="nuTelefono" placeholder="0414-1234567"></div></div><div class="row2"><div><label>USUARIO</label><input id="nuUser" placeholder="usuario"></div><div><label>CONTRASEÑA</label><input id="nuPass" type="password" placeholder="contraseña"></div></div><label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="nuAdmin" style="width:auto"> Administrador</label><button class="btn btn-green btn-block" style="margin-top:12px" onclick="crearUsuario()">➕ Crear usuario</button></div></div></div>
 <div class="modal-bg" id="auditoriaModal"><div class="modal" style="max-width:680px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">📜 Auditoría por usuario</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('auditoriaModal').classList.remove('open')">✕</button></div><div id="auditoriaFiltro" style="font-size:.72rem;color:var(--muted);margin-bottom:8px"></div><div id="auditoriaList" style="max-height:58vh;overflow:auto;border-radius:10px;background:rgba(0,0,0,.25);padding:6px"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="./jszip.min.js"></script>
@@ -886,8 +886,14 @@ function iniciarSesionGuardada(){
 function hacerLoginApp(){
   const u = String(document.getElementById('loginUser').value || '').trim().toLowerCase();
   const p = document.getElementById('loginPass').value || '';
-  const found = usuarios.find(x => String(x.usuario || '').toLowerCase() === u && x.pass === hashPass(p));
-  if (!found){ document.getElementById('loginError').textContent = 'Usuario o contraseña incorrectos'; return; }
+  const existe = usuarios.find(x => String(x.usuario || '').toLowerCase() === u);
+  const found = existe && existe.pass === hashPass(p) ? existe : null;
+  if (!found){
+    document.getElementById('loginError').textContent = !existe
+      ? 'Usuario no encontrado en este dispositivo. Importa los usuarios desde el administrador.'
+      : 'Contraseña incorrecta. Si la olvidó, pida al administrador que la cambie.';
+    return;
+  }
   usuarioActual = found;
   try { if (document.getElementById('loginRemember').checked) localStorage.setItem('nocSesion', JSON.stringify({ id:found.id, ts:Date.now() })); } catch(e){}
   document.getElementById('loginModal').classList.remove('open');
@@ -911,7 +917,7 @@ function renderUsuarios(){
   const list = document.getElementById('usuariosList'); if (!list) return;
   list.innerHTML = '<div style="font-size:.72rem;color:var(--muted);margin-bottom:8px">' + usuarios.length + ' de ' + MAX_USUARIOS + ' usuarios</div>' + usuarios.map(u => {
     const yo = u.id === (usuarioActual && usuarioActual.id);
-    return '<div class="user-row"><div><b>' + escapeHtml(u.nombre || u.usuario) + '</b><small>@' + escapeHtml(u.usuario) + ' · ' + escapeHtml(u.cedula || '—') + ' · ' + escapeHtml(u.telefono || '—') + '</small></div><div style="display:flex;gap:5px;align-items:center"><span style="font-size:.6rem;font-weight:800;color:' + (u.admin ? '#fbbf24' : 'var(--muted)') + '">' + (u.admin ? 'ADMIN' : 'USUARIO') + '</span>' + (yo ? '<span style="font-size:.6rem;color:var(--accent)">TÚ</span>' : '<button class="btn btn-gray btn-sm" onclick="cambiarRolUsuario(\'' + u.id + '\')">Rol</button><button class="btn btn-red btn-sm" onclick="borrarUsuario(\'' + u.id + '\')">✕</button>') + '</div></div>';
+    return '<div class="user-row"><div><b>' + escapeHtml(u.nombre || u.usuario) + '</b><small>@' + escapeHtml(u.usuario) + ' · ' + escapeHtml(u.cedula || '—') + ' · ' + escapeHtml(u.telefono || '—') + '</small></div><div style="display:flex;gap:5px;align-items:center"><span style="font-size:.6rem;font-weight:800;color:' + (u.admin ? '#fbbf24' : 'var(--muted)') + '">' + (u.admin ? 'ADMIN' : 'USUARIO') + '</span>' + (yo ? '<span style="font-size:.6rem;color:var(--accent)">TÚ</span>' : '<button class="btn btn-gray btn-sm" onclick="cambiarClaveUsuario(\'' + u.id + '\')" title="Cambiar contraseña">🔑</button><button class="btn btn-gray btn-sm" onclick="cambiarRolUsuario(\'' + u.id + '\')">Rol</button><button class="btn btn-red btn-sm" onclick="borrarUsuario(\'' + u.id + '\')">✕</button>') + '</div></div>';
   }).join('');
 }
 function crearUsuario(){
@@ -948,6 +954,51 @@ function borrarUsuario(id){
   guardarUsuarios();
   registrarAccion('Usuario eliminado', u.usuario);
   renderUsuarios();
+}
+function exportarUsuarios(){
+  if (!esAdmin()) return;
+  try {
+    const blob = new Blob([JSON.stringify({ app:'noc-visitas', usuarios, exportado:new Date().toISOString() }, null, 2)], { type:'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'usuarios_noc.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('✓ Usuarios exportados');
+  } catch(e){ toast('⚠ No se pudo exportar'); }
+}
+function importarUsuarios(input){
+  if (!esAdmin()){ input.value = ''; return; }
+  const archivo = input.files && input.files[0]; if (!archivo) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const lista = Array.isArray(data) ? data : data.usuarios;
+      if (!Array.isArray(lista)) throw new Error('formato');
+      let n = 0;
+      lista.forEach(u => {
+        if (!u || !u.usuario || !u.pass) return;
+        const idx = usuarios.findIndex(x => String(x.usuario).toLowerCase() === String(u.usuario).toLowerCase() || x.id === u.id);
+        const limpio = { id:u.id || ('u_' + Date.now().toString(36) + n), usuario:String(u.usuario).toLowerCase(), nombre:String(u.nombre||u.usuario), cedula:String(u.cedula||''), telefono:String(u.telefono||''), pass:String(u.pass), admin:!!u.admin, creado:u.creado || Date.now() };
+        if (idx >= 0) usuarios[idx] = limpio; else if (usuarios.length < MAX_USUARIOS) usuarios.push(limpio);
+        n++;
+      });
+      guardarUsuarios();
+      registrarAccion('Usuarios importados', n + ' usuario(s)');
+      renderUsuarios();
+      toast('✓ ' + n + ' usuario(s) importados');
+    } catch(err){ toast('⚠ Archivo inválido'); }
+    input.value = '';
+  };
+  reader.readAsText(archivo);
+}
+function cambiarClaveUsuario(id){
+  const u = usuarios.find(x => x.id === id); if (!u) return;
+  const nueva = prompt('Nueva contraseña para ' + u.usuario + ':');
+  if (!nueva) return;
+  u.pass = hashPass(nueva);
+  guardarUsuarios();
+  registrarAccion('Contraseña cambiada', u.usuario);
+  renderUsuarios();
+  toast('✓ Contraseña actualizada');
 }
 function abrirAuditoria(){
   if (!esAdmin()){ toast('⚠ Solo administradores'); return; }
@@ -5535,7 +5586,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=70').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=71').catch(function(){}); });
 }
 </script>
 </body>

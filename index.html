@@ -316,16 +316,40 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
 }
 .more-actions-menu.open {opacity:1;pointer-events:auto;transform:translateY(0) scale(1);}
 .more-actions-menu .btn {
-  width:180px;text-align:left;padding:12px 16px;
-  border-radius:12px;display:flex;align-items:center;gap:10px;
-  font-size:.88rem;font-weight:700;
-  box-shadow:0 4px 12px rgba(0,0,0,0.3);
-  border:1px solid rgba(255,255,255,0.1);
+  --mc:#64748b;--md:#334155;--mtint:rgba(100,116,139,.45);--mfg:#fff;
+  width:190px;text-align:left;padding:11px 14px;
+  border-radius:15px;display:flex;align-items:center;gap:10px;
+  font-size:.85rem;font-weight:800;letter-spacing:.01em;color:var(--mfg);
+  position:relative;overflow:hidden;transition:all .22s ease;
+  border:1px solid var(--mc);
+  background:linear-gradient(135deg,var(--mc),var(--md));
+  box-shadow:0 6px 16px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.28);
 }
-.more-actions-menu .btn-gray {background:rgba(51,65,85,.9);color:white;}
-.more-actions-menu .btn-green {background:rgba(34,197,94,.9);color:#052e16;}
-.more-actions-menu .btn-primary {background:rgba(56,189,248,.9);color:#082f49;}
-.more-actions-menu .btn-red {background:rgba(239,68,68,.9);color:#fff;}
+.more-actions-menu .btn:nth-child(1){--mc:#64748b;--md:#334155;--mtint:rgba(100,116,139,.45);--mfg:#fff}
+.more-actions-menu .btn:nth-child(2){--mc:#22c55e;--md:#15803d;--mtint:rgba(34,197,94,.45);--mfg:#052e16}
+.more-actions-menu .btn:nth-child(3){--mc:#c084fc;--md:#7c3aed;--mtint:rgba(192,132,252,.45);--mfg:#fff}
+.more-actions-menu .btn:nth-child(4){--mc:#fbbf24;--md:#d97706;--mtint:rgba(251,191,36,.45);--mfg:#3b2000}
+.more-actions-menu .btn:nth-child(5){--mc:#4ade80;--md:#16a34a;--mtint:rgba(74,222,128,.45);--mfg:#052e16}
+.more-actions-menu .btn:nth-child(6){--mc:#38bdf8;--md:#0284c7;--mtint:rgba(56,189,248,.45);--mfg:#082f49}
+.more-actions-menu .btn:nth-child(7){--mc:#60a5fa;--md:#2563eb;--mtint:rgba(96,165,250,.45);--mfg:#fff}
+.more-actions-menu .btn:nth-child(8){--mc:#f87171;--md:#dc2626;--mtint:rgba(248,113,113,.45);--mfg:#fff}
+.more-actions-menu .btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.28),transparent 58%);pointer-events:none}
+.more-actions-menu .btn::after{content:'';position:absolute;top:0;bottom:0;left:-45%;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.48),transparent);transform:skewX(-22deg);pointer-events:none}
+.more-actions-menu.open .btn{animation:menuIn .34s cubic-bezier(.2,.9,.3,1.3) both,menuGlow 2.6s ease-in-out infinite .4s}
+.more-actions-menu.open .btn:nth-child(1){animation-delay:.02s,.42s}
+.more-actions-menu.open .btn:nth-child(2){animation-delay:.05s,.45s}
+.more-actions-menu.open .btn:nth-child(3){animation-delay:.08s,.48s}
+.more-actions-menu.open .btn:nth-child(4){animation-delay:.11s,.51s}
+.more-actions-menu.open .btn:nth-child(5){animation-delay:.14s,.54s}
+.more-actions-menu.open .btn:nth-child(6){animation-delay:.17s,.57s}
+.more-actions-menu.open .btn:nth-child(7){animation-delay:.2s,.6s}
+.more-actions-menu.open .btn:nth-child(8){animation-delay:.23s,.63s}
+.more-actions-menu.open .btn::after{animation:menuShine 3.2s linear infinite}
+.more-actions-menu .btn:hover{transform:translateX(-5px) scale(1.03);filter:brightness(1.12);box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 18px var(--mtint),inset 0 1px 0 rgba(255,255,255,.35)}
+.more-actions-menu .btn:active{transform:scale(.96)}
+@keyframes menuIn{0%{opacity:0;transform:translateX(28px) scale(.9)}100%{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes menuGlow{0%,100%{box-shadow:0 6px 16px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.28)}50%{box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 14px var(--mtint),inset 0 1px 0 rgba(255,255,255,.38)}}
+@keyframes menuShine{0%{left:-45%}100%{left:120%}}
 
 .comp-foto-thumb{display:inline-block;position:relative;width:64px;height:64px;margin:2px;border-radius:8px;overflow:hidden;background:var(--card2)}
 .comp-foto-thumb img{width:100%;height:100%;object-fit:cover}
@@ -406,7 +430,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
       <p style="display:flex; justify-content:center; gap:6px; margin-top:2px;">
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v68</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v69</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -5352,7 +5376,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=68').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=69').catch(function(){}); });
 }
 </script>
 </body>

@@ -443,7 +443,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v71</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v72</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -631,6 +631,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   <button class="btn btn-primary" data-admin onclick="abrirAuditoria()">📜 Auditoría</button>
   <button class="btn btn-primary" data-admin onclick="antiTajadaManual()" title="Restaura clientes ocultos o borrados por error">🛡️ Anti TAJADA</button>
   <button class="btn btn-primary" data-admin onclick="reconstruirVisitasDesdeFotos()" title="Crea visitas que tengan fotos pero ya no estén en la agenda">♻️ Recuperar visitas</button>
+  <button class="btn btn-primary" data-admin onclick="restaurarArchivoVisitas()" title="Restaura visitas archivadas">📦 Restaurar archivo</button>
   <button class="btn btn-primary" onclick="exportPhotos()">📷 ZIP</button>
   <button class="btn btn-primary" id="syncBarBtn" onclick="forceSyncNow()">☁️ Sync</button>
   <button class="btn btn-red" onclick="resetAll()">🗑️ Eliminar</button>
@@ -915,7 +916,8 @@ function abrirUsuarios(){
 }
 function renderUsuarios(){
   const list = document.getElementById('usuariosList'); if (!list) return;
-  list.innerHTML = '<div style="font-size:.72rem;color:var(--muted);margin-bottom:8px">' + usuarios.length + ' de ' + MAX_USUARIOS + ' usuarios</div>' + usuarios.map(u => {
+  const ordenados = usuarios.slice().sort((a, b) => String(a.nombre || a.usuario).localeCompare(String(b.nombre || b.usuario), 'es'));
+  list.innerHTML = '<div style="font-size:.72rem;color:var(--muted);margin-bottom:8px">' + usuarios.length + ' de ' + MAX_USUARIOS + ' usuarios</div>' + ordenados.map(u => {
     const yo = u.id === (usuarioActual && usuarioActual.id);
     return '<div class="user-row"><div><b>' + escapeHtml(u.nombre || u.usuario) + '</b><small>@' + escapeHtml(u.usuario) + ' · ' + escapeHtml(u.cedula || '—') + ' · ' + escapeHtml(u.telefono || '—') + '</small></div><div style="display:flex;gap:5px;align-items:center"><span style="font-size:.6rem;font-weight:800;color:' + (u.admin ? '#fbbf24' : 'var(--muted)') + '">' + (u.admin ? 'ADMIN' : 'USUARIO') + '</span>' + (yo ? '<span style="font-size:.6rem;color:var(--accent)">TÚ</span>' : '<button class="btn btn-gray btn-sm" onclick="cambiarClaveUsuario(\'' + u.id + '\')" title="Cambiar contraseña">🔑</button><button class="btn btn-gray btn-sm" onclick="cambiarRolUsuario(\'' + u.id + '\')">Rol</button><button class="btn btn-red btn-sm" onclick="borrarUsuario(\'' + u.id + '\')">✕</button>') + '</div></div>';
   }).join('');
@@ -1009,7 +1011,8 @@ function renderAuditoria(){
   const list = document.getElementById('auditoriaList'); if (!list) return;
   const filtroEl = document.getElementById('auditoriaFiltro');
   const actual = filtroEl && filtroEl.querySelector('select') ? filtroEl.querySelector('select').value : '__ALL__';
-  if (filtroEl) filtroEl.innerHTML = '<select onchange="renderAuditoria()"><option value="__ALL__">Todos los usuarios</option>' + usuarios.map(u => '<option value="' + escapeHtml(u.usuario) + '"' + (u.usuario === actual ? ' selected' : '') + '>' + escapeHtml(u.nombre || u.usuario) + '</option>').join('') + '</select>';
+  const ordenados = usuarios.slice().sort((a, b) => String(a.nombre || a.usuario).localeCompare(String(b.nombre || b.usuario), 'es'));
+  if (filtroEl) filtroEl.innerHTML = '<select onchange="renderAuditoria()"><option value="__ALL__">Todos los usuarios</option>' + ordenados.map(u => '<option value="' + escapeHtml(u.usuario) + '"' + (u.usuario === actual ? ' selected' : '') + '>' + escapeHtml(u.nombre || u.usuario) + '</option>').join('') + '</select>';
   let arr = [];
   try { arr = JSON.parse(localStorage.getItem('nocAuditoria') || '[]'); } catch(e){}
   const filtrados = arr.filter(e => actual === '__ALL__' || e.usuario === actual).slice().reverse();
@@ -1410,31 +1413,25 @@ function newVisit(cod){
 }
 
 function deleteVisit(cod, visitId){
-  if (!confirm('¿Eliminar esta VISITA y sus FOTOS?\n\n• Se borran del listado y del dispositivo\n• Las fotos y firmas se eliminan de Drive al sincronizar\n\n¿Continuar?')) return;
+  if (!confirm('¿ARCHIVAR esta visita?\n\n• Se quita de la agenda pero se conserva en una copia oculta\n• Un administrador puede recuperarla con 📦 Restaurar archivo\n• Las fotos NO se borran\n\n¿Continuar?')) return;
   if (!DB.visits[cod] || !Array.isArray(DB.visits[cod])){ toast('⚠ No se pudo encontrar la lista de visitas'); return; }
   const arr = DB.visits[cod];
   const i = arr.findIndex(v => v && v.id === visitId);
   if (i < 0){ toast('⚠ Visita no encontrada'); return; }
   const v = arr[i];
-  const fecha = v && v.fecha ? v.fecha : '';
-  const otraMismaFecha = arr.some(x => x && x !== v && x.fecha === fecha);
-  const fotos = safeArray(DB.photos[cod]).filter(p => p && (p.visitId === visitId || (!p.visitId && fecha && p.fechaVisita === fecha && !otraMismaFecha)));
+  const arch = archivoVisitas();
+  arch[cod] = arch[cod] || [];
+  if (!arch[cod].some(x => x && x.id === v.id)) arch[cod].push(v);
+  guardarArchivoVisitas(arch);
   arr.splice(i, 1);
-  registrarAccion('Visita eliminada', '#' + cod + ' · ' + (v && v.fecha ? v.fecha : '') + ' · ' + visitId);
+  registrarAccion('Visita archivada', '#' + cod + ' · ' + (v && v.fecha ? v.fecha : '') + ' · ' + visitId);
   if (editingVisitId[cod] === visitId) editingVisitId[cod] = arr.length ? arr[arr.length - 1].id : null;
-  markVisitDeleted(visitId);
-  if (fotos.length){
-    const borrar = new Set(fotos.map(p => p.filename).filter(Boolean));
-    DB.photos[cod] = safeArray(DB.photos[cod]).filter(p => !borrar.has(p.filename));
-    fotos.forEach(p => { if (p.filename){ markPhotoDeleted(cod, p.filename); if (p.synced) callBackendWrite({ action:'deletePhoto', codigo:cod, filename:p.filename, fecha:p.fechaVisita || '' }).catch(()=>{}); } });
-  }
-  try { localStorage.setItem('nocAutoOrphan', '1'); } catch(e){}
   const scrollY = window.scrollY;
   save();
   renderAgenda();
   requestAnimationFrame(() => window.scrollTo(0, scrollY));
   closeHistorial();
-  toast('🗑️ Visita y fotos eliminadas');
+  toast('📦 Visita archivada (se puede recuperar)');
 }
 
 function switchVisit(cod, visitId){
@@ -1975,6 +1972,29 @@ async function downloadAllPending(silent){
 }
 async function downloadAllPhotos(){ await downloadAllPending(false); }
 async function downloadOne(codigo, filename, ev){ if (ev) ev.stopPropagation(); let itemRef = null; if (codigo === '_supervisor') itemRef = DB.evid['super_sig']; else { const lista = safeArray(DB.photos[codigo], true); itemRef = lista.find(p => p && p.filename === filename); if (!itemRef){ const arr = Array.isArray(DB.visits[codigo]) ? DB.visits[codigo] : []; for (const v of arr){ if (v && v.firma && typeof v.firma === 'object' && v.firma.filename === filename){ itemRef = v.firma; break; } } } } if (!itemRef){ toast('⚠ No encontrado'); return; } try { await fetchFileId(codigo, filename, itemRef); await saveLocal(); toast('✓ Lista'); if (evidCurrentFolder) renderEvidFolderContent(evidCurrentFolder); renderEvid(); } catch(err){ toast('⚠ ' + err.message); } }
+function archivoVisitas(){ try { const a = JSON.parse(localStorage.getItem('nocArchivoVisitas') || '{}'); return (a && typeof a === 'object') ? a : {}; } catch(e){ return {}; } }
+function guardarArchivoVisitas(a){ try { localStorage.setItem('nocArchivoVisitas', JSON.stringify(a)); } catch(e){} }
+function desactivarTombstones(){
+  try {
+    if (!localStorage.getItem('nocTombstonesOff')){
+      localStorage.setItem('nocDeletedVisits', '{}');
+      localStorage.setItem('nocDeletedPhotos', '{}');
+      localStorage.setItem('nocTombstonesOff', '1');
+    }
+  } catch(e){}
+}
+function restaurarArchivoVisitas(){
+  if (!esAdmin()){ toast('⚠ Solo administradores'); return 0; }
+  const arch = archivoVisitas(); let n = 0;
+  for (const cod in arch){
+    if (!Array.isArray(arch[cod])) continue;
+    const arr = ensureVisitsArr(cod);
+    arch[cod].forEach(v => { if (v && v.id && !arr.some(x => x && x.id === v.id)){ arr.push(v); n++; } });
+  }
+  if (n){ guardarArchivoVisitas({}); registrarAccion('Visitas restauradas', n + ' desde archivo'); save(); renderAgenda(); renderEvid(); }
+  toast(n ? ('✓ ' + n + ' visita(s) restaurada(s)') : '✓ No hay visitas archivadas');
+  return n;
+}
 function allClients(){ const hidden = new Set((DB.hiddenClients || []).map(x => String(x).trim()).filter(x => !esAntiTajada(x))); return CLIENTES.filter(c => !hidden.has(String(c.codigo).trim())).concat((DB.customClients || []).filter(c => !hidden.has(String(c.codigo).trim()))); }
 function aplicarPermisos(){
   const admin = esAdmin();
@@ -2784,33 +2804,19 @@ function deleteClient(cod){
   if (esAntiTajada(cod)){ toast('⚠ Cliente protegido por Anti TAJADA'); return; }
   const c = getClientByCode(cod);
   const nombre = c ? c.nombre : cod;
-  if (!confirm('¿ELIMINAR CLIENTE "' + nombre + '" (# ' + cod + ')?\n\n• Se quita de la agenda\n• Se eliminan sus visitas e índice\n• Las FOTOS/FIRMAS se borran también de Drive\n\n⚠ Esta acción NO se puede deshacer.\n\n¿Continuar?')) return;
-  // Marca fotos para borrarse también en Drive (tombstones)
-  const fotos = safeArray(DB.photos[cod]);
-  fotos.forEach(p => {
-    if (p && p.filename){
-      markPhotoDeleted(cod, p.filename);
-      if (p.synced) callBackendWrite({ action:'deletePhoto', codigo:cod, filename:p.filename, fecha: p.fechaVisita || '' }).catch(()=>{});
-    }
-  });
-  // Marca las visitas como eliminadas
-  getVisits(cod).forEach(v => { if (v && v.id) markVisitDeleted(v.id); });
-  // Limpia datos locales del cliente
+  if (!confirm('¿OCULTAR CLIENTE "' + nombre + '" (# ' + cod + ')?\n\n• Se quita de la agenda\n• Sus visitas y fotos se conservan en una copia oculta\n• Un administrador puede recuperarlas\n\n¿Continuar?')) return;
+  const arch = archivoVisitas();
+  arch[cod] = arch[cod] || [];
+  getVisits(cod).forEach(v => { if (v && v.id && !arch[cod].some(x => x && x.id === v.id)) arch[cod].push(v); });
+  guardarArchivoVisitas(arch);
   delete DB.visits[cod];
-  delete DB.photos[cod];
-  if (DB.clientGps) delete DB.clientGps[cod];
   delete editingVisitId[cod];
   formsAbiertos.delete(cod);
-  // Si es un cliente personalizado, lo quita de la lista; si es de la lista base, lo oculta
-  const esCustom = (DB.customClients || []).find(x => String(x.codigo).trim() === String(cod).trim());
-  if (esCustom){
-    DB.customClients = DB.customClients.filter(x => String(x.codigo).trim() !== String(cod).trim());
-  }
   if (!DB.hiddenClients.includes(cod)) DB.hiddenClients.push(cod);
-  registrarAccion('Cliente eliminado', '#' + cod + ' · ' + nombre);
+  registrarAccion('Cliente ocultado', '#' + cod + ' · ' + nombre);
   save();
   renderAgenda(); renderEvid(); renderResumen();
-  toast('🗑️ Cliente eliminado: #' + cod);
+  toast('📦 Cliente ocultado (visit conservadas)');
 }
 
 async function saveClientEdit(){
@@ -4923,6 +4929,7 @@ function markdownToHtml(md) {
 }
 async function initApp(){
   iniciarSesionGuardada();
+  desactivarTombstones();
   setSyncBadge('⏳ Cargando local…','info');
   // localForage se necesita para leer los datos locales; el resto se carga al usarse.
   // Con 5 s de límite: si el CDN no responde, la app arranca igual con el respaldo en localStorage.
@@ -5586,7 +5593,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=71').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=72').catch(function(){}); });
 }
 </script>
 </body>

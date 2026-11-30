@@ -135,6 +135,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
 label{display:block;font-size:.75rem;color:var(--muted);margin:10px 0 4px;font-weight:600}
 input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.3);color:var(--text);font-size:.95rem;font-family:inherit}
 input[readonly]{cursor:default;opacity:.85;background:rgba(0,0,0,0.5)}
+input:disabled{cursor:not-allowed;opacity:.7;background:rgba(0,0,0,0.55);color:var(--muted)}
 textarea{min-height:70px;resize:vertical}
 .row2{display:flex;gap:10px}
 .row2>div{flex:1}
@@ -1086,6 +1087,7 @@ function confirmarFechaSospechosa(fecha){
 }
 
 function fechaADiaIndex(fechaYMD){ if (!fechaYMD) return -1; const partes = String(fechaYMD).split('-'); if (partes.length !== 3) return -1; const d = new Date(parseInt(partes[0],10), parseInt(partes[1],10)-1, parseInt(partes[2],10)); if (isNaN(d.getTime())) return -1; return (d.getDay() + 6) % 7; }
+function visitaPasada(v){ const f = v && v.fecha; return !!(f && String(f) < hoyYMD()); }
 function mesAnioAMesNum(mesAnio){ const p = String(mesAnio || '').split(' '); if (p.length !== 2) return null; const mi = MESES_ES.indexOf(p[0]); if (mi < 0) return null; return { year: parseInt(p[1],10), month: mi + 1 }; }
 function visitaEnMesAnio(v, mesAnio){ if (!mesAnio) return true; const info = mesAnioAMesNum(mesAnio); if (!info) return true; if (!v || !v.fecha) return false; const p = v.fecha.split('-'); if (p.length !== 3) return false; return parseInt(p[0],10) === info.year && parseInt(p[1],10) === info.month; }
 function getListaMesesDisponibles(){
@@ -1117,6 +1119,11 @@ function onFechaChange(cod){
   const fEl = document.getElementById('f-' + cod);
   const nuevaFecha = fEl ? fEl.value : '';
   const v = getCurrentVisit(cod);
+  if (v && visitaPasada(v)){
+    if (fEl) fEl.value = v.fecha || '';
+    toast('⚠ La fecha de una visita pasada no se puede cambiar');
+    return;
+  }
   if (v && nuevaFecha && !confirmarFechaSospechosa(nuevaFecha)){
     if (fEl) fEl.value = v.fecha || '';
     return;
@@ -2091,10 +2098,11 @@ function renderPreviewMes(mesFiltro){
 function buildVisitFormHTML(cod, nombre, current){
   if (!current) return '<div class="empty">Crea una visita con <b>➕ Nueva</b>.</div>';
   const nombreSafe = String(nombre || '').replace(/'/g, "\\'");
+  const bloqFecha = visitaPasada(current) ? ' disabled title="Fecha y hora bloqueadas en visitas pasadas"' : '';
   const gpsFija = getGpsGuardada(cod);
   const gpsTxt = gpsFija ? (Number(gpsFija.lat).toFixed(6) + ', ' + Number(gpsFija.lng).toFixed(6)) : '';
   return `
-        <div class="row2"><div><label>FECHA DE VISITA 📅</label><input type="date" id="f-${cod}" value="${current.fecha||''}" onchange="onFechaChange('${cod}')"></div><div><label>HORA</label><input type="time" id="h-${cod}" value="${current.hora||''}" onchange="saveVisit('${cod}')"></div></div>
+        <div class="row2"><div><label>FECHA DE VISITA 📅 ${bloqFecha ? '<span style="color:var(--warn);font-size:.65rem">· BLOQUEADA</span>' : ''}</label><input type="date" id="f-${cod}" value="${current.fecha||''}" onchange="onFechaChange('${cod}')"${bloqFecha}></div><div><label>HORA ${bloqFecha ? '<span style="color:var(--warn);font-size:.65rem">· BLOQUEADA</span>' : ''}</label><input type="time" id="h-${cod}" value="${current.hora||''}" onchange="saveVisit('${cod}')"${bloqFecha}></div></div>
         <label>TIPO DE VISITA</label><select id="tv-${cod}" onchange="saveVisit('${cod}')">${TIPOS_VISITA.map(o=>`<option ${o===tipoVisitaDe(current)?'selected':''}>${o}</option>`).join('')}</select>
         <label>ESTADO</label><select id="e-${cod}" onchange="saveVisit('${cod}')">${['Pendiente','Realizada','No Realizada','Pospuesta'].map(o=>`<option ${o===current.estado?'selected':''}>${o}</option>`).join('')}</select>
         <label>OBSERVACIONES</label><textarea id="o-${cod}" placeholder="..." oninput="onObsInput('${cod}', this.value)">${current.obs||''}</textarea>
@@ -2479,7 +2487,7 @@ function toggleForm(cod){
     formsAbiertos.delete(cod);
   }
 }
-function saveVisit(cod){ const v = getCurrentVisit(cod); if (!v) return; const fEl = document.getElementById('f-' + cod); if (fEl) v.fecha = fEl.value; const hEl = document.getElementById('h-' + cod); if (hEl) v.hora = hEl.value; const tvEl = document.getElementById('tv-' + cod); if (tvEl) v.tipoVisita = tvEl.value; const eEl = document.getElementById('e-' + cod); if (eEl) v.estado = eEl.value; const obsEl = document.getElementById('o-' + cod); if (obsEl) v.obs = obsEl.value; v.updatedAt = new Date().toISOString(); save(); updatePhotoReq(cod); }
+function saveVisit(cod){ const v = getCurrentVisit(cod); if (!v) return; const pasada = visitaPasada(v); const fEl = document.getElementById('f-' + cod); if (fEl && !pasada) v.fecha = fEl.value; const hEl = document.getElementById('h-' + cod); if (hEl && !pasada) v.hora = hEl.value; const tvEl = document.getElementById('tv-' + cod); if (tvEl) v.tipoVisita = tvEl.value; const eEl = document.getElementById('e-' + cod); if (eEl) v.estado = eEl.value; const obsEl = document.getElementById('o-' + cod); if (obsEl) v.obs = obsEl.value; v.updatedAt = new Date().toISOString(); save(); updatePhotoReq(cod); }
 
 function addClient(){
   const cod = document.getElementById('ncCodigo').value.trim();
@@ -2956,14 +2964,15 @@ function guardarVisita(cod, nombre){
   const v = getCurrentVisit(cod);
   if (!v){ toast('⚠ No hay visita activa'); return; }
   const fEl = document.getElementById('f-' + cod);
+  const pasada = visitaPasada(v);
   const fechaAnterior = v.fecha;
-  if (fEl) v.fecha = fEl.value;
-  if (v.fecha && !confirmarFechaSospechosa(v.fecha)){
+  if (fEl && !pasada) v.fecha = fEl.value;
+  if (!pasada && v.fecha && !confirmarFechaSospechosa(v.fecha)){
     v.fecha = fechaAnterior;
     if (fEl) fEl.value = fechaAnterior || '';
     return;
   }
-  if (v.fecha && verificarFechaDuplicada(cod, v.fecha, v.id)){
+  if (!pasada && v.fecha && verificarFechaDuplicada(cod, v.fecha, v.id)){
     toast('⚠ Ya existe una visita guardada con esta misma fecha');
     return;
   }
@@ -5312,7 +5321,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=64').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=65').catch(function(){}); });
 }
 </script>
 </body>

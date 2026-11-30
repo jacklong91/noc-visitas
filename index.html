@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v82</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v83</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -888,8 +888,8 @@ async function cargarUsuariosDesdeDrive(){
     const r = await leerIndiceDrive();
     if (!r || !r.ok) return;
     const remote = JSON.parse(r.content);
-    const lista = remote.evidMeta && remote.evidMeta.usuarios;
-    if (!Array.isArray(lista) || !lista.length) return;
+    const lista = (remote.customClients || []).filter(c => c && String(c.codigo || '').indexOf('__USR__') === 0).map(c => ({ id:c.id, usuario:String(c.codigo).slice(7), nombre:c.nombre, cedula:c.cedula, telefono:c.telefono, pass:c.pass, admin:!!c.admin, creado:c.creado }));
+    if (!lista.length) return;
     const mapU = {};
     usuarios.forEach(u => { if (u && u.usuario) mapU[String(u.usuario).toLowerCase()] = u; });
     lista.forEach(u => { if (u && u.usuario && u.pass) mapU[String(u.usuario).toLowerCase()] = u; });
@@ -1783,19 +1783,29 @@ function applyRemoteIndex(remote){
     }
     DB.photos[cod] = Object.values(map);
   }
-  const ccMap = {}; for (const c of (DB.customClients || [])) if (c && c.codigo) ccMap[String(c.codigo)] = c; for (const c of (remote.customClients || [])) if (c && c.codigo) ccMap[String(c.codigo)] = c; DB.customClients = Object.values(ccMap);
+  const ccMap = {};
+  for (const c of (DB.customClients || [])) if (c && c.codigo && String(c.codigo).indexOf('__USR__') !== 0) ccMap[String(c.codigo)] = c;
+  const usuariosRemotos = [];
+  for (const c of (remote.customClients || [])){
+    if (!c || !c.codigo) continue;
+    const cod = String(c.codigo);
+    if (cod.indexOf('__USR__') === 0){
+      const usuario = cod.slice(7);
+      if (usuario && c.pass) usuariosRemotos.push({ id:c.id || ('u_' + usuario), usuario, nombre:c.nombre || usuario, cedula:c.cedula || '', telefono:c.telefono || '', pass:c.pass, admin:!!c.admin, creado:c.creado || Date.now() });
+    } else ccMap[cod] = c;
+  }
+  DB.customClients = Object.values(ccMap);
+  if (usuariosRemotos.length){
+    const mapU = {};
+    usuarios.forEach(u => { if (u && u.usuario) mapU[String(u.usuario).toLowerCase()] = u; });
+    usuariosRemotos.forEach(u => { mapU[String(u.usuario).toLowerCase()] = u; });
+    usuarios = Object.values(mapU).slice(0, MAX_USUARIOS);
+    guardarUsuarios();
+  }
   if (Array.isArray(remote.hiddenClients)){ const hs = new Set([...(DB.hiddenClients || []), ...remote.hiddenClients].map(x => String(x).trim())); DB.hiddenClients = Array.from(hs); }
   const hiddenSet = new Set((DB.hiddenClients || []).map(x => String(x).trim()));
   DB.customClients = (DB.customClients || []).filter(c => c && c.codigo && !hiddenSet.has(String(c.codigo).trim()));
   DB.evidMeta = Object.assign({}, DB.evidMeta || {}, remote.evidMeta || {});
-  const usuariosRemotos = remote.evidMeta && remote.evidMeta.usuarios;
-  if (Array.isArray(usuariosRemotos)){
-    const mapU = {};
-    usuarios.forEach(u => { if (u && u.usuario) mapU[String(u.usuario).toLowerCase()] = u; });
-    usuariosRemotos.forEach(u => { if (u && u.usuario && u.pass) mapU[String(u.usuario).toLowerCase()] = u; });
-    usuarios = Object.values(mapU).slice(0, MAX_USUARIOS);
-    guardarUsuarios();
-  }
   DB.month = getMesAnioActual();
   if (remote.resp) DB.resp = remote.resp;
   if (remote.comp) DB.comp = remote.comp;
@@ -1834,8 +1844,8 @@ function buildIndex(){
   const evidMeta = {};
   const sup = DB.evid['super_sig'];
   if (sup && typeof sup === 'object' && sup.filename) evidMeta.super_sig = { filename: sup.filename, fileId: sup.fileId || null };
-  evidMeta.usuarios = usuarios;
-  return { version: 10, month: DB.month, resp: DB.resp, comp: DB.comp, autoSync: DB.autoSync, visits: visitsSerializable, customClients: DB.customClients, hiddenClients: DB.hiddenClients, photosMeta, evidMeta, updatedAt: new Date().toISOString() };
+  const clientesSerializables = (DB.customClients || []).concat(usuarios.map(u => ({ codigo:'__USR__' + String(u.usuario || ''), id:u.id, nombre:u.nombre, cedula:u.cedula, telefono:u.telefono, pass:u.pass, admin:!!u.admin, creado:u.creado || Date.now(), custom:true })));
+  return { version: 10, month: DB.month, resp: DB.resp, comp: DB.comp, autoSync: DB.autoSync, visits: visitsSerializable, customClients: clientesSerializables, hiddenClients: DB.hiddenClients, photosMeta, evidMeta, updatedAt: new Date().toISOString() };
 }
 function setSyncProgress(pct){ const el = document.getElementById('syncProgress'); if (el) el.style.width = pct + '%'; }
 function contarFotosLocales(){
@@ -5058,6 +5068,7 @@ function markdownToHtml(md) {
 async function initApp(){
   await iniciarSesionGuardada();
   desactivarTombstones();
+  try { markDirty(); scheduleSync(); } catch(e){}
   setSyncBadge('⏳ Cargando local…','info');
   // localForage se necesita para leer los datos locales; el resto se carga al usarse.
   // Con 5 s de límite: si el CDN no responde, la app arranca igual con el respaldo en localStorage.
@@ -5721,7 +5732,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=82').then(function(r){ if (r) r.update(); }).catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=83').then(function(r){ if (r) r.update(); }).catch(function(){}); });
 }
 </script>
 </body>

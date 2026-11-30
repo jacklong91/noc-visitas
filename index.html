@@ -191,6 +191,18 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
 .modal-bg.open{display:flex}
 .modal{background:#141a2b;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:18px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,0.5)}
 #compartirPreview img{display:block;margin:0 auto}
+.login-bg{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,rgba(56,189,248,.12),rgba(3,6,15,.96));backdrop-filter:blur(12px);z-index:400;display:none;align-items:center;justify-content:center;padding:20px}
+.login-bg.open{display:flex}
+.login-box{width:100%;max-width:380px;background:linear-gradient(180deg,#131c31,#0a1020);border:1px solid rgba(56,189,248,.35);border-radius:20px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.7),0 0 30px rgba(56,189,248,.12)}
+.login-box h3{margin:0 0 6px;font-size:1.2rem;color:var(--accent)}
+.login-box p{margin:0 0 16px;font-size:.75rem;color:var(--muted)}
+.login-box input{margin-bottom:10px}
+.login-box .btn{margin-top:6px}
+.user-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px;font-size:.75rem}
+.user-row b{color:var(--text)}
+.user-row small{display:block;color:var(--muted);font-size:.65rem}
+.audit-row{padding:7px 9px;border-bottom:1px solid rgba(255,255,255,.07);font-size:.72rem}
+.audit-row b{color:var(--accent2)}
 .toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--accent2);color:#052e16;padding:12px 22px;border-radius:12px;font-weight:700;font-size:.88rem;z-index:1000;display:none;box-shadow:0 4px 20px rgba(0,0,0,.5);max-width:88%}
 .progress{height:4px;background:var(--card2);border-radius:2px;overflow:hidden;margin-top:8px}
 .progress>div{height:100%;background:var(--accent);transition:width .3s}
@@ -430,7 +442,8 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
       <p style="display:flex; justify-content:center; gap:6px; margin-top:2px;">
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v69</span>
+        <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v70</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -614,11 +627,14 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   </label>
   <button class="btn btn-green" onclick="exportExcel()">⬇️ Excel</button>
   <button class="btn btn-primary" onclick="abrirInformeMateriales()">🧰 Materiales</button>
-  <button class="btn btn-primary" onclick="antiTajadaManual()" title="Restaura clientes ocultos o borrados por error">🛡️ Anti TAJADA</button>
-  <button class="btn btn-primary" onclick="reconstruirVisitasDesdeFotos()" title="Crea visitas que tengan fotos pero ya no estén en la agenda">♻️ Recuperar visitas</button>
+  <button class="btn btn-primary" data-admin onclick="abrirUsuarios()">👥 Usuarios</button>
+  <button class="btn btn-primary" data-admin onclick="abrirAuditoria()">📜 Auditoría</button>
+  <button class="btn btn-primary" data-admin onclick="antiTajadaManual()" title="Restaura clientes ocultos o borrados por error">🛡️ Anti TAJADA</button>
+  <button class="btn btn-primary" data-admin onclick="reconstruirVisitasDesdeFotos()" title="Crea visitas que tengan fotos pero ya no estén en la agenda">♻️ Recuperar visitas</button>
   <button class="btn btn-primary" onclick="exportPhotos()">📷 ZIP</button>
   <button class="btn btn-primary" id="syncBarBtn" onclick="forceSyncNow()">☁️ Sync</button>
   <button class="btn btn-red" onclick="resetAll()">🗑️ Eliminar</button>
+  <button class="btn btn-gray" onclick="cerrarSesionApp()">🚪 Salir</button>
 </div>
 
 <button class="marci-fab" id="marciFab" onclick="toggleMarci()" title="Marci — asistente IA" aria-label="Abrir asistente Marci">
@@ -736,6 +752,9 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
 <div class="modal-bg" id="partialSyncModal"><div class="modal"><h3 style="font-size:1rem;margin-bottom:10px">☁️ Carga parcial</h3><div id="partialSyncMsg" style="font-size:.85rem;color:var(--muted);line-height:1.7;margin-bottom:14px"></div><button class="btn btn-green btn-block" onclick="retryPendingUploads()">🔄 Reintentar ahora</button><button class="btn btn-gray btn-block" style="margin-top:8px" onclick="document.getElementById('partialSyncModal').classList.remove('open')">Después</button></div></div>
 <div class="modal-bg" id="materialesModal"><div class="modal" style="max-width:760px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">🧰 Informe de materiales usados por visita</h3><button class="btn btn-gray btn-sm" onclick="cerrarInformeMateriales()">✕</button></div><div class="row2" style="align-items:end;margin-bottom:12px"><div><label>PERIODO</label><select id="matInfMes" onchange="renderInformeMateriales()"></select></div><div style="font-size:.72rem;color:var(--muted);line-height:1.5">Detalle por visita, cantidades y totales por material.</div></div><div id="materialesKpis" class="inf-kpis"></div><div class="inf-wrap" id="materialesPreview"></div><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="descargarInformeMaterialesExcel()">📥 Descargar Excel</button><button class="btn btn-gray" style="flex:1" onclick="cerrarInformeMateriales()">Cerrar</button></div></div></div>
 <div class="modal-bg" id="materialModal"><div class="modal" style="max-width:420px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem" id="matModalTitle">🧰 Material</h3><button class="btn btn-gray btn-sm" onclick="cerrarMaterialModal()">✕</button></div><div id="matModalFields"></div><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="guardarMaterialModal()">✓ Guardar</button><button class="btn btn-gray" style="flex:1" onclick="cerrarMaterialModal()">Cancelar</button></div></div></div>
+<div class="login-bg" id="loginModal"><div class="login-box"><h3>🔐 Registro de Visitas</h3><p>Ingresa con tu usuario y contraseña.</p><input id="loginUser" placeholder="Usuario" autocomplete="username"><input id="loginPass" type="password" placeholder="Contraseña" autocomplete="current-password"><label style="display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--muted);margin:2px 0 8px"><input type="checkbox" id="loginRemember" checked style="width:auto"> Recordar en este dispositivo</label><button class="btn btn-green btn-block" onclick="hacerLoginApp()">Ingresar</button><div id="loginError" style="color:var(--danger);font-size:.75rem;margin-top:10px;min-height:16px"></div></div></div>
+<div class="modal-bg" id="usuariosModal"><div class="modal" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">👥 Usuarios (máx. 6)</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('usuariosModal').classList.remove('open')">✕</button></div><div id="usuariosList"></div><div style="border-top:1px dashed rgba(255,255,255,.15);margin-top:12px;padding-top:12px"><label>NOMBRE COMPLETO</label><input id="nuNombre" placeholder="Nombre y apellido"><div class="row2"><div><label>CÉDULA</label><input id="nuCedula" placeholder="V-12345678"></div><div><label>TELÉFONO</label><input id="nuTelefono" placeholder="0414-1234567"></div></div><div class="row2"><div><label>USUARIO</label><input id="nuUser" placeholder="usuario"></div><div><label>CONTRASEÑA</label><input id="nuPass" type="password" placeholder="contraseña"></div></div><label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="nuAdmin" style="width:auto"> Administrador</label><button class="btn btn-green btn-block" style="margin-top:12px" onclick="crearUsuario()">➕ Crear usuario</button></div></div></div>
+<div class="modal-bg" id="auditoriaModal"><div class="modal" style="max-width:680px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">📜 Auditoría por usuario</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('auditoriaModal').classList.remove('open')">✕</button></div><div id="auditoriaFiltro" style="font-size:.72rem;color:var(--muted);margin-bottom:8px"></div><div id="auditoriaList" style="max-height:58vh;overflow:auto;border-radius:10px;background:rgba(0,0,0,.25);padding:6px"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="./jszip.min.js"></script>
 <script>
@@ -833,6 +852,118 @@ function tipoVisitaDe(v){ return normalizarTipoVisita(v && v.tipoVisita); }
 let DB = { visits:{}, photos:{}, evid:{}, month:'', resp:'', customClients:[], hiddenClients:[], comp:'media', autoSync:'on' };
 let antiTajada = []; try { antiTajada = JSON.parse(localStorage.getItem('nocAntiTajada') || '[]'); if (!Array.isArray(antiTajada)) antiTajada = []; } catch(e){ antiTajada = []; }
 function esAntiTajada(cod){ const x = String(cod == null ? '' : cod).trim(); return x === '2025' || antiTajada.indexOf(x) >= 0; }
+const MAX_USUARIOS = 6;
+let usuarios = [];
+let usuarioActual = null;
+function hashPass(s){ const str = String(s == null ? '' : s); let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i); return (h >>> 0).toString(16); }
+function guardarUsuarios(){ try { localStorage.setItem('nocUsuarios', JSON.stringify(usuarios)); } catch(e){} }
+function cargarUsuarios(){
+  try { usuarios = JSON.parse(localStorage.getItem('nocUsuarios') || '[]'); } catch(e){ usuarios = []; }
+  if (!Array.isArray(usuarios) || !usuarios.length){
+    usuarios = [{ id:'u_admin', usuario:'admin', nombre:'Administrador WAVE', cedula:'', telefono:'', pass:hashPass('WAVE2026'), admin:true, creado:Date.now() }];
+    guardarUsuarios();
+  }
+}
+function esAdmin(){ return !!(usuarioActual && usuarioActual.admin); }
+function registrarAccion(accion, detalle){
+  try {
+    const arr = JSON.parse(localStorage.getItem('nocAuditoria') || '[]');
+    arr.push({ ts:Date.now(), usuario: usuarioActual ? usuarioActual.usuario : 'sistema', nombre: usuarioActual ? usuarioActual.nombre : '', accion:String(accion||''), detalle:String(detalle||'').slice(0,300) });
+    while (arr.length > 800) arr.shift();
+    localStorage.setItem('nocAuditoria', JSON.stringify(arr));
+  } catch(e){}
+}
+function iniciarSesionGuardada(){
+  cargarUsuarios();
+  let id = null;
+  try { const s = JSON.parse(localStorage.getItem('nocSesion') || 'null'); id = s && s.id; } catch(e){}
+  if (id) usuarioActual = usuarios.find(x => x.id === id) || null;
+  if (!usuarioActual){
+    const modal = document.getElementById('loginModal'); if (modal) modal.classList.add('open');
+    setTimeout(() => { const el = document.getElementById('loginUser'); if (el) el.focus(); }, 150);
+  } else aplicarPermisos();
+}
+function hacerLoginApp(){
+  const u = String(document.getElementById('loginUser').value || '').trim().toLowerCase();
+  const p = document.getElementById('loginPass').value || '';
+  const found = usuarios.find(x => String(x.usuario || '').toLowerCase() === u && x.pass === hashPass(p));
+  if (!found){ document.getElementById('loginError').textContent = 'Usuario o contraseña incorrectos'; return; }
+  usuarioActual = found;
+  try { if (document.getElementById('loginRemember').checked) localStorage.setItem('nocSesion', JSON.stringify({ id:found.id, ts:Date.now() })); } catch(e){}
+  document.getElementById('loginModal').classList.remove('open');
+  document.getElementById('loginError').textContent = '';
+  aplicarPermisos();
+  registrarAccion('Ingreso', 'Acceso a la app');
+  toast('✓ Bienvenido ' + (found.nombre || found.usuario));
+}
+function cerrarSesionApp(){
+  try { localStorage.removeItem('nocSesion'); } catch(e){}
+  usuarioActual = null;
+  registrarAccion('Salida', 'Cerró sesión');
+  location.reload();
+}
+function abrirUsuarios(){
+  if (!esAdmin()){ toast('⚠ Solo administradores'); return; }
+  renderUsuarios();
+  document.getElementById('usuariosModal').classList.add('open');
+}
+function renderUsuarios(){
+  const list = document.getElementById('usuariosList'); if (!list) return;
+  list.innerHTML = '<div style="font-size:.72rem;color:var(--muted);margin-bottom:8px">' + usuarios.length + ' de ' + MAX_USUARIOS + ' usuarios</div>' + usuarios.map(u => {
+    const yo = u.id === (usuarioActual && usuarioActual.id);
+    return '<div class="user-row"><div><b>' + escapeHtml(u.nombre || u.usuario) + '</b><small>@' + escapeHtml(u.usuario) + ' · ' + escapeHtml(u.cedula || '—') + ' · ' + escapeHtml(u.telefono || '—') + '</small></div><div style="display:flex;gap:5px;align-items:center"><span style="font-size:.6rem;font-weight:800;color:' + (u.admin ? '#fbbf24' : 'var(--muted)') + '">' + (u.admin ? 'ADMIN' : 'USUARIO') + '</span>' + (yo ? '<span style="font-size:.6rem;color:var(--accent)">TÚ</span>' : '<button class="btn btn-gray btn-sm" onclick="cambiarRolUsuario(\'' + u.id + '\')">Rol</button><button class="btn btn-red btn-sm" onclick="borrarUsuario(\'' + u.id + '\')">✕</button>') + '</div></div>';
+  }).join('');
+}
+function crearUsuario(){
+  const nom = String(document.getElementById('nuNombre').value || '').trim();
+  const ced = String(document.getElementById('nuCedula').value || '').trim();
+  const tel = String(document.getElementById('nuTelefono').value || '').trim();
+  const usr = String(document.getElementById('nuUser').value || '').trim().toLowerCase();
+  const pass = document.getElementById('nuPass').value || '';
+  const adm = !!document.getElementById('nuAdmin').checked;
+  if (!nom || !usr || !pass){ toast('⚠ Nombre, usuario y contraseña son obligatorios'); return; }
+  if (usuarios.length >= MAX_USUARIOS){ toast('⚠ Límite de ' + MAX_USUARIOS + ' usuarios alcanzado'); return; }
+  if (usuarios.some(x => String(x.usuario).toLowerCase() === usr)){ toast('⚠ Ese usuario ya existe'); return; }
+  usuarios.push({ id:'u_' + Date.now().toString(36), usuario:usr, nombre:nom, cedula:ced, telefono:tel, pass:hashPass(pass), admin:adm, creado:Date.now() });
+  guardarUsuarios();
+  registrarAccion('Usuario creado', usr + (adm ? ' (administrador)' : ''));
+  ['nuNombre','nuCedula','nuTelefono','nuUser','nuPass'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('nuAdmin').checked = false;
+  renderUsuarios();
+  toast('✓ Usuario creado: ' + usr);
+}
+function cambiarRolUsuario(id){
+  const u = usuarios.find(x => x.id === id); if (!u || u.id === (usuarioActual && usuarioActual.id)) return;
+  u.admin = !u.admin;
+  guardarUsuarios();
+  registrarAccion('Rol modificado', u.usuario + (u.admin ? ' → administrador' : ' → usuario'));
+  renderUsuarios();
+}
+function borrarUsuario(id){
+  const u = usuarios.find(x => x.id === id); if (!u) return;
+  if (u.id === (usuarioActual && usuarioActual.id)){ toast('⚠ No puedes borrarte a ti mismo'); return; }
+  if (u.admin && usuarios.filter(x => x.admin).length <= 1){ toast('⚠ Debe quedar al menos un administrador'); return; }
+  if (!confirm('¿Eliminar al usuario ' + u.usuario + '?')) return;
+  usuarios = usuarios.filter(x => x.id !== id);
+  guardarUsuarios();
+  registrarAccion('Usuario eliminado', u.usuario);
+  renderUsuarios();
+}
+function abrirAuditoria(){
+  if (!esAdmin()){ toast('⚠ Solo administradores'); return; }
+  renderAuditoria();
+  document.getElementById('auditoriaModal').classList.add('open');
+}
+function renderAuditoria(){
+  const list = document.getElementById('auditoriaList'); if (!list) return;
+  const filtroEl = document.getElementById('auditoriaFiltro');
+  const actual = filtroEl && filtroEl.querySelector('select') ? filtroEl.querySelector('select').value : '__ALL__';
+  if (filtroEl) filtroEl.innerHTML = '<select onchange="renderAuditoria()"><option value="__ALL__">Todos los usuarios</option>' + usuarios.map(u => '<option value="' + escapeHtml(u.usuario) + '"' + (u.usuario === actual ? ' selected' : '') + '>' + escapeHtml(u.nombre || u.usuario) + '</option>').join('') + '</select>';
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem('nocAuditoria') || '[]'); } catch(e){}
+  const filtrados = arr.filter(e => actual === '__ALL__' || e.usuario === actual).slice().reverse();
+  list.innerHTML = filtrados.length ? filtrados.map(e => '<div class="audit-row"><b>' + escapeHtml(e.usuario) + '</b> · ' + escapeHtml(e.accion) + ' · ' + new Date(e.ts).toLocaleString('es-VE') + (e.detalle ? '<br><span style="color:var(--muted)">' + escapeHtml(e.detalle) + '</span>' : '') + '</div>').join('') : '<div class="empty">Sin movimientos registrados.</div>';
+}
 let materialModalCtx = { cod:null, key:null };
 let syncInProgress = false, syncTimer = null;
 let evidCurrentFolder = null, lightboxItems = [], lightboxIndex = 0, bannerDismissed = false;
@@ -1139,7 +1270,7 @@ function confirmarFechaSospechosa(fecha){
 }
 
 function fechaADiaIndex(fechaYMD){ if (!fechaYMD) return -1; const partes = String(fechaYMD).split('-'); if (partes.length !== 3) return -1; const d = new Date(parseInt(partes[0],10), parseInt(partes[1],10)-1, parseInt(partes[2],10)); if (isNaN(d.getTime())) return -1; return (d.getDay() + 6) % 7; }
-function visitaPasada(v){ const f = v && v.fecha; return !!(f && String(f) < hoyYMD()); }
+function visitaPasada(v){ if (esAdmin()) return false; const f = v && v.fecha; return !!(f && String(f) < hoyYMD()); }
 function mesAnioAMesNum(mesAnio){ const p = String(mesAnio || '').split(' '); if (p.length !== 2) return null; const mi = MESES_ES.indexOf(p[0]); if (mi < 0) return null; return { year: parseInt(p[1],10), month: mi + 1 }; }
 function visitaEnMesAnio(v, mesAnio){ if (!mesAnio) return true; const info = mesAnioAMesNum(mesAnio); if (!info) return true; if (!v || !v.fecha) return false; const p = v.fecha.split('-'); if (p.length !== 3) return false; return parseInt(p[0],10) === info.year && parseInt(p[1],10) === info.month; }
 function getListaMesesDisponibles(){
@@ -1213,6 +1344,7 @@ function newVisit(cod){
   const gpsFija = getGpsGuardada(cod);
   const nv = { id: 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), fecha: '', hora: '', tipoVisita: 'Rutina', estado: 'Pendiente', obs: '', gps: gpsFija ? { lat: gpsFija.lat, lng: gpsFija.lng, acc: gpsFija.acc || 0, time: gpsFija.time || '' } : null, days: last ? (last.days || []).slice() : [], materiales: [], updatedAt: new Date().toISOString() };
   arr.push(nv);
+  registrarAccion('Visita agregada', '#' + cod + ' · ' + (hoyYMD()));
   editingVisitId[cod] = nv.id;
   formsAbiertos.add(cod);
   const scrollY = window.scrollY;
@@ -1237,6 +1369,7 @@ function deleteVisit(cod, visitId){
   const otraMismaFecha = arr.some(x => x && x !== v && x.fecha === fecha);
   const fotos = safeArray(DB.photos[cod]).filter(p => p && (p.visitId === visitId || (!p.visitId && fecha && p.fechaVisita === fecha && !otraMismaFecha)));
   arr.splice(i, 1);
+  registrarAccion('Visita eliminada', '#' + cod + ' · ' + (v && v.fecha ? v.fecha : '') + ' · ' + visitId);
   if (editingVisitId[cod] === visitId) editingVisitId[cod] = arr.length ? arr[arr.length - 1].id : null;
   markVisitDeleted(visitId);
   if (fotos.length){
@@ -1792,6 +1925,21 @@ async function downloadAllPending(silent){
 async function downloadAllPhotos(){ await downloadAllPending(false); }
 async function downloadOne(codigo, filename, ev){ if (ev) ev.stopPropagation(); let itemRef = null; if (codigo === '_supervisor') itemRef = DB.evid['super_sig']; else { const lista = safeArray(DB.photos[codigo], true); itemRef = lista.find(p => p && p.filename === filename); if (!itemRef){ const arr = Array.isArray(DB.visits[codigo]) ? DB.visits[codigo] : []; for (const v of arr){ if (v && v.firma && typeof v.firma === 'object' && v.firma.filename === filename){ itemRef = v.firma; break; } } } } if (!itemRef){ toast('⚠ No encontrado'); return; } try { await fetchFileId(codigo, filename, itemRef); await saveLocal(); toast('✓ Lista'); if (evidCurrentFolder) renderEvidFolderContent(evidCurrentFolder); renderEvid(); } catch(err){ toast('⚠ ' + err.message); } }
 function allClients(){ const hidden = new Set((DB.hiddenClients || []).map(x => String(x).trim()).filter(x => !esAntiTajada(x))); return CLIENTES.filter(c => !hidden.has(String(c.codigo).trim())).concat((DB.customClients || []).filter(c => !hidden.has(String(c.codigo).trim()))); }
+function aplicarPermisos(){
+  const admin = esAdmin();
+  document.querySelectorAll('#moreActionsMenu [data-admin]').forEach(el => { el.style.display = admin ? '' : 'none'; });
+  document.querySelectorAll('#tab-res button').forEach(b => {
+    const oc = b.getAttribute('onclick') || '';
+    const esInforme = /generarReporteFotografico|generarInformeIA|abrirInformeMateriales/.test(oc);
+    if (!esInforme) b.style.display = admin ? '' : 'none';
+  });
+  document.querySelectorAll('.admin-only').forEach(el => { el.style.display = admin ? '' : 'none'; });
+  const badge = document.getElementById('userBadge');
+  if (badge){
+    badge.style.display = usuarioActual ? '' : 'none';
+    badge.textContent = usuarioActual ? ((usuarioActual.nombre || usuarioActual.usuario) + (admin ? ' · ADMIN' : '')) : '';
+  }
+}
 function aplicarAntiTajada(){
   DB.hiddenClients = (DB.hiddenClients || []).filter(c => !esAntiTajada(c));
   try {
@@ -1803,6 +1951,8 @@ function aplicarAntiTajada(){
   } catch(e){}
 }
 async function antiTajadaManual(){
+  if (!esAdmin()){ toast('⚠ Solo administradores'); return; }
+  registrarAccion('Anti TAJADA', 'Clientes ocultos restaurados');
   const ocultos = (DB.hiddenClients || []).map(x => String(x).trim());
   antiTajada = Array.from(new Set(ocultos.concat(antiTajada).filter(Boolean)));
   try { localStorage.setItem('nocAntiTajada', JSON.stringify(antiTajada)); localStorage.removeItem('nocAntiTajadaAplicado'); } catch(e){}
@@ -1815,6 +1965,7 @@ async function antiTajadaManual(){
   setTimeout(() => location.reload(), 1200);
 }
 function reconstruirVisitasDesdeFotos(){
+  if (!esAdmin()){ toast('⚠ Solo administradores'); return 0; }
   let creadas = 0;
   const ahora = new Date().toISOString();
   for (const cod in DB.photos){
@@ -1831,7 +1982,7 @@ function reconstruirVisitasDesdeFotos(){
       creadas++;
     }
   }
-  if (creadas){ save(); renderAgenda(); renderEvid(); }
+  if (creadas){ registrarAccion('Visitas recuperadas', creadas + ' visita(s) desde fotos'); save(); renderAgenda(); renderEvid(); }
   toast(creadas ? ('✓ ' + creadas + ' visita(s) recuperada(s) desde fotos') : '✓ No faltaban visitas con fotos');
   return creadas;
 }
@@ -2145,6 +2296,7 @@ function renderPreviewMes(mesFiltro){
     const ancho = canvas.clientWidth || 320;
     canvas.style.height = Math.round(ancho * 340 / 640) + 'px';
   });
+  aplicarPermisos();
 }
 
 function buildVisitFormHTML(cod, nombre, current){
@@ -2552,6 +2704,7 @@ function addClient(){
   if (allClients().some(c => c.codigo === cod)){ toast('⚠ Ya existe'); return; }
   DB.customClients.push({ codigo: cod, nombre: nom, direccion: dir || '—', cedula: ced, telefono: tel, tipo: normalizarTipoCliente(tipo), custom: true });
   DB.visits[cod] = [];
+  registrarAccion('Cliente agregado', '#' + cod + ' · ' + nom);
   save();
   document.getElementById('ncCodigo').value = '';
   document.getElementById('ncNombre').value = '';
@@ -2603,6 +2756,7 @@ function deleteClient(cod){
     DB.customClients = DB.customClients.filter(x => String(x.codigo).trim() !== String(cod).trim());
   }
   if (!DB.hiddenClients.includes(cod)) DB.hiddenClients.push(cod);
+  registrarAccion('Cliente eliminado', '#' + cod + ' · ' + nombre);
   save();
   renderAgenda(); renderEvid(); renderResumen();
   toast('🗑️ Cliente eliminado: #' + cod);
@@ -2635,6 +2789,7 @@ async function saveClientEdit(){
   const isCustom = (DB.customClients || []).find(c => String(c.codigo).trim() === oldCod);
   if (isCustom){ isCustom.codigo = newCod; isCustom.nombre = newNom; isCustom.direccion = newDir || '—'; isCustom.cedula = newCed; isCustom.telefono = newTel; isCustom.tipo = newTipo; }
   else { if (!DB.hiddenClients.includes(oldCod)) DB.hiddenClients.push(oldCod); const dup = (DB.customClients || []).find(c => String(c.codigo).trim() === newCod); if (dup){ dup.nombre = newNom; dup.direccion = newDir || '—'; dup.cedula = newCed; dup.telefono = newTel; dup.tipo = newTipo; } else DB.customClients.push({ codigo: newCod, nombre: newNom, direccion: newDir || '—', cedula: newCed, telefono: newTel, tipo: newTipo, custom: true }); }
+  registrarAccion('Cliente modificado', '#' + oldCod + ' → #' + newCod + ' · ' + newNom);
   await save();
   renderAgenda();
   document.getElementById('editClientModal').classList.remove('open');
@@ -3047,6 +3202,7 @@ function guardarVisita(cod, nombre){
     if (diAuto >= 0){ v.days = v.days || []; if (!v.days.includes(diAuto)) v.days.push(diAuto); }
   }
   v.updatedAt = new Date().toISOString();
+  registrarAccion('Visita modificada', '#' + cod + ' · ' + (v.fecha || 'sin fecha') + ' · ' + (v.estado || ''));
   const scrollY = window.scrollY;
   save();
   toast('✓ Visita guardada');
@@ -3365,6 +3521,7 @@ function renderResumen(){
   updateSyncStatusBox();
   renderMasterInfo();
   renderPreviewMes(mesFiltro);
+  aplicarPermisos();
 }
 function updateStorageInfo(){
   const el = document.getElementById('storageInfo'); if (!el) return;
@@ -4714,6 +4871,7 @@ function markdownToHtml(md) {
   return html;
 }
 async function initApp(){
+  iniciarSesionGuardada();
   setSyncBadge('⏳ Cargando local…','info');
   // localForage se necesita para leer los datos locales; el resto se carga al usarse.
   // Con 5 s de límite: si el CDN no responde, la app arranca igual con el respaldo en localStorage.
@@ -4743,6 +4901,7 @@ async function initApp(){
   try { migrateVisits(); } catch(e){}
   sanitizeDB();
   aplicarAntiTajada();
+  aplicarPermisos();
   try { renderAgenda(); } catch(e){}
   // El resumen (gráficas + red) se calcula en tiempo ocioso para no retrasar el primer render.
   const renderResumenDiferido = () => { try { renderResumen(); } catch(e){} };
@@ -5376,7 +5535,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=69').catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=70').catch(function(){}); });
 }
 </script>
 </body>

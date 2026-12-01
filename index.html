@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v83</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v84</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -760,7 +760,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
 <div class="modal-bg" id="partialSyncModal"><div class="modal"><h3 style="font-size:1rem;margin-bottom:10px">☁️ Carga parcial</h3><div id="partialSyncMsg" style="font-size:.85rem;color:var(--muted);line-height:1.7;margin-bottom:14px"></div><button class="btn btn-green btn-block" onclick="retryPendingUploads()">🔄 Reintentar ahora</button><button class="btn btn-gray btn-block" style="margin-top:8px" onclick="document.getElementById('partialSyncModal').classList.remove('open')">Después</button></div></div>
 <div class="modal-bg" id="materialesModal"><div class="modal" style="max-width:760px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">🧰 Informe de materiales usados por visita</h3><button class="btn btn-gray btn-sm" onclick="cerrarInformeMateriales()">✕</button></div><div class="row2" style="align-items:end;margin-bottom:12px"><div><label>PERIODO</label><select id="matInfMes" onchange="renderInformeMateriales()"></select></div><div style="font-size:.72rem;color:var(--muted);line-height:1.5">Detalle por visita, cantidades y totales por material.</div></div><div id="materialesKpis" class="inf-kpis"></div><div class="inf-wrap" id="materialesPreview"></div><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="descargarInformeMaterialesExcel()">📥 Descargar Excel</button><button class="btn btn-gray" style="flex:1" onclick="cerrarInformeMateriales()">Cerrar</button></div></div></div>
 <div class="modal-bg" id="materialModal"><div class="modal" style="max-width:420px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem" id="matModalTitle">🧰 Material</h3><button class="btn btn-gray btn-sm" onclick="cerrarMaterialModal()">✕</button></div><div id="matModalFields"></div><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="guardarMaterialModal()">✓ Guardar</button><button class="btn btn-gray" style="flex:1" onclick="cerrarMaterialModal()">Cancelar</button></div></div></div>
-<div class="login-bg" id="loginModal"><div class="login-box"><h3>🔐 Registro de Visitas</h3><p>Ingresa con tu usuario y contraseña.</p><input id="loginUser" placeholder="Usuario" autocomplete="username"><input id="loginPass" type="password" placeholder="Contraseña" autocomplete="current-password"><label style="display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--muted);margin:2px 0 8px"><input type="checkbox" id="loginRemember" checked style="width:auto"> Recordar en este dispositivo</label><button class="btn btn-green btn-block" onclick="hacerLoginApp()">Ingresar</button><div id="loginError" style="color:var(--danger);font-size:.75rem;margin-top:10px;min-height:16px"></div></div></div>
+<div class="login-bg" id="loginModal"><div class="login-box"><h3>🔐 Registro de Visitas</h3><p>Ingresa con tu usuario y contraseña.</p><input id="loginUser" placeholder="Usuario" autocomplete="username"><input id="loginPass" type="password" placeholder="Contraseña" autocomplete="current-password"><label style="display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--muted);margin:2px 0 8px"><input type="checkbox" id="loginRemember" checked style="width:auto"> Recordar en este dispositivo</label><button class="btn btn-green btn-block" onclick="hacerLoginApp()">Ingresar</button><button class="btn btn-gray btn-block" style="margin-top:6px;font-size:.7rem" onclick="recargarUsuariosLogin()">🔄 Recargar usuarios de Drive</button><div id="loginError" style="color:var(--danger);font-size:.75rem;margin-top:10px;min-height:16px"></div></div></div>
 <div class="modal-bg" id="usuariosModal"><div class="modal" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">👥 Usuarios (máx. 6)</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('usuariosModal').classList.remove('open')">✕</button></div><div id="usuariosList"></div><div class="row2" style="margin-top:10px"><button class="btn btn-primary" onclick="exportarUsuarios()">📤 Exportar usuarios</button><label class="btn btn-primary" style="cursor:pointer;text-align:center">📥 Importar<input type="file" accept=".json" style="display:none" onchange="importarUsuarios(this)"></label></div><div style="border-top:1px dashed rgba(255,255,255,.15);margin-top:12px;padding-top:12px"><label>NOMBRE COMPLETO</label><input id="nuNombre" placeholder="Nombre y apellido"><div class="row2"><div><label>CÉDULA</label><input id="nuCedula" placeholder="V-12345678"></div><div><label>TELÉFONO</label><input id="nuTelefono" placeholder="0414-1234567"></div></div><div class="row2"><div><label>USUARIO</label><input id="nuUser" placeholder="usuario"></div><div><label>CONTRASEÑA</label><input id="nuPass" type="password" placeholder="contraseña"></div></div><label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="nuAdmin" style="width:auto"> Administrador</label><button class="btn btn-green btn-block" style="margin-top:12px" onclick="crearUsuario()">➕ Crear usuario</button></div></div></div>
 <div class="modal-bg" id="auditoriaModal"><div class="modal" style="max-width:680px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">📜 Auditoría por usuario</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('auditoriaModal').classList.remove('open')">✕</button></div><div id="auditoriaFiltro" style="font-size:.72rem;color:var(--muted);margin-bottom:8px"></div><div id="auditoriaList" style="max-height:58vh;overflow:auto;border-radius:10px;background:rgba(0,0,0,.25);padding:6px"></div></div></div>
 <div class="toast" id="toast"></div>
@@ -908,14 +908,19 @@ async function iniciarSesionGuardada(){
     setTimeout(() => { const el = document.getElementById('loginUser'); if (el) el.focus(); }, 150);
   } else aplicarPermisos();
 }
-function hacerLoginApp(){
+async function hacerLoginApp(){
   const u = String(document.getElementById('loginUser').value || '').trim().toLowerCase();
   const p = document.getElementById('loginPass').value || '';
-  const existe = usuarios.find(x => String(x.usuario || '').toLowerCase() === u);
+  let existe = usuarios.find(x => String(x.usuario || '').toLowerCase() === u);
+  if (!existe){
+    document.getElementById('loginError').textContent = 'Buscando usuario en Drive…';
+    await cargarUsuariosDesdeDrive();
+    existe = usuarios.find(x => String(x.usuario || '').toLowerCase() === u);
+  }
   const found = existe && existe.pass === hashPass(p) ? existe : null;
   if (!found){
     document.getElementById('loginError').textContent = !existe
-      ? 'Usuario no encontrado en este dispositivo. Importa los usuarios desde el administrador.'
+      ? 'Usuario no encontrado. Verifica que quien lo creó haya sincronizado, o pulsa Recargar usuarios.'
       : 'Contraseña incorrecta. Si la olvidó, pida al administrador que la cambie.';
     return;
   }
@@ -926,6 +931,12 @@ function hacerLoginApp(){
   aplicarPermisos();
   registrarAccion('Ingreso', 'Acceso a la app');
   toast('✓ Bienvenido ' + (found.nombre || found.usuario));
+}
+async function recargarUsuariosLogin(){
+  const err = document.getElementById('loginError');
+  if (err) err.textContent = 'Descargando usuarios desde Drive…';
+  await cargarUsuariosDesdeDrive();
+  if (err) err.textContent = 'Usuarios actualizados. Intenta ingresar de nuevo.';
 }
 function cerrarSesionApp(){
   try { localStorage.removeItem('nocSesion'); } catch(e){}
@@ -958,6 +969,7 @@ function crearUsuario(){
   if (usuarios.some(x => String(x.usuario).toLowerCase() === usr)){ toast('⚠ Ese usuario ya existe'); return; }
   usuarios.push({ id:'u_' + Date.now().toString(36), usuario:usr, nombre:nom, cedula:ced, telefono:tel, pass:hashPass(pass), admin:adm, creado:Date.now() });
   guardarUsuarios(); markDirty(); scheduleSync();
+  try { syncToCloud(true); } catch(e){}
   registrarAccion('Usuario creado', usr + (adm ? ' (administrador)' : ''));
   ['nuNombre','nuCedula','nuTelefono','nuUser','nuPass'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('nuAdmin').checked = false;
@@ -5732,7 +5744,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=83').then(function(r){ if (r) r.update(); }).catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=84').then(function(r){ if (r) r.update(); }).catch(function(){}); });
 }
 </script>
 </body>

@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v84</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v85</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -641,7 +641,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   <button class="btn btn-primary" onclick="exportPhotos()">📷 ZIP</button>
   <button class="btn btn-primary" id="syncBarBtn" onclick="forceSyncNow()">☁️ Sync</button>
   <button class="btn btn-red" onclick="resetAll()">🗑️ Eliminar</button>
-  <button class="btn btn-gray" onclick="cambiarMiClave()">🔑 Cambiar mi contraseña</button>
+  <button class="btn btn-gray" onclick="abrirMiCuenta()">👤 Mi cuenta</button>
   <button class="btn btn-gray" onclick="cerrarSesionApp()">🚪 Salir</button>
 </div>
 
@@ -760,6 +760,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
 <div class="modal-bg" id="partialSyncModal"><div class="modal"><h3 style="font-size:1rem;margin-bottom:10px">☁️ Carga parcial</h3><div id="partialSyncMsg" style="font-size:.85rem;color:var(--muted);line-height:1.7;margin-bottom:14px"></div><button class="btn btn-green btn-block" onclick="retryPendingUploads()">🔄 Reintentar ahora</button><button class="btn btn-gray btn-block" style="margin-top:8px" onclick="document.getElementById('partialSyncModal').classList.remove('open')">Después</button></div></div>
 <div class="modal-bg" id="materialesModal"><div class="modal" style="max-width:760px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">🧰 Informe de materiales usados por visita</h3><button class="btn btn-gray btn-sm" onclick="cerrarInformeMateriales()">✕</button></div><div class="row2" style="align-items:end;margin-bottom:12px"><div><label>PERIODO</label><select id="matInfMes" onchange="renderInformeMateriales()"></select></div><div style="font-size:.72rem;color:var(--muted);line-height:1.5">Detalle por visita, cantidades y totales por material.</div></div><div id="materialesKpis" class="inf-kpis"></div><div class="inf-wrap" id="materialesPreview"></div><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="descargarInformeMaterialesExcel()">📥 Descargar Excel</button><button class="btn btn-gray" style="flex:1" onclick="cerrarInformeMateriales()">Cerrar</button></div></div></div>
 <div class="modal-bg" id="materialModal"><div class="modal" style="max-width:420px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem" id="matModalTitle">🧰 Material</h3><button class="btn btn-gray btn-sm" onclick="cerrarMaterialModal()">✕</button></div><div id="matModalFields"></div><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="guardarMaterialModal()">✓ Guardar</button><button class="btn btn-gray" style="flex:1" onclick="cerrarMaterialModal()">Cancelar</button></div></div></div>
+<div class="modal-bg" id="miCuentaModal"><div class="modal" style="max-width:420px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">👤 Mi cuenta</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('miCuentaModal').classList.remove('open')">✕</button></div><label>USUARIO ACTUAL</label><input id="mcUserActual" readonly><label>NUEVO USUARIO (opcional)</label><input id="mcUserNuevo" placeholder="Solo si quieres cambiarlo"><label>CONTRASEÑA ACTUAL</label><input id="mcPassActual" type="password" placeholder="Tu contraseña actual"><label>NUEVA CONTRASEÑA (opcional)</label><input id="mcPassNueva" type="password" placeholder="Mínimo 4 caracteres"><label>CONFIRMAR NUEVA CONTRASEÑA</label><input id="mcPassConfirma" type="password" placeholder="Repite la nueva contraseña"><div class="row2" style="margin-top:14px"><button class="btn btn-green" style="flex:2" onclick="guardarMiCuenta()">✓ Guardar cambios</button><button class="btn btn-gray" style="flex:1" onclick="document.getElementById('miCuentaModal').classList.remove('open')">Cancelar</button></div></div></div>
 <div class="login-bg" id="loginModal"><div class="login-box"><h3>🔐 Registro de Visitas</h3><p>Ingresa con tu usuario y contraseña.</p><input id="loginUser" placeholder="Usuario" autocomplete="username"><input id="loginPass" type="password" placeholder="Contraseña" autocomplete="current-password"><label style="display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--muted);margin:2px 0 8px"><input type="checkbox" id="loginRemember" checked style="width:auto"> Recordar en este dispositivo</label><button class="btn btn-green btn-block" onclick="hacerLoginApp()">Ingresar</button><button class="btn btn-gray btn-block" style="margin-top:6px;font-size:.7rem" onclick="recargarUsuariosLogin()">🔄 Recargar usuarios de Drive</button><div id="loginError" style="color:var(--danger);font-size:.75rem;margin-top:10px;min-height:16px"></div></div></div>
 <div class="modal-bg" id="usuariosModal"><div class="modal" style="max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">👥 Usuarios (máx. 6)</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('usuariosModal').classList.remove('open')">✕</button></div><div id="usuariosList"></div><div class="row2" style="margin-top:10px"><button class="btn btn-primary" onclick="exportarUsuarios()">📤 Exportar usuarios</button><label class="btn btn-primary" style="cursor:pointer;text-align:center">📥 Importar<input type="file" accept=".json" style="display:none" onchange="importarUsuarios(this)"></label></div><div style="border-top:1px dashed rgba(255,255,255,.15);margin-top:12px;padding-top:12px"><label>NOMBRE COMPLETO</label><input id="nuNombre" placeholder="Nombre y apellido"><div class="row2"><div><label>CÉDULA</label><input id="nuCedula" placeholder="V-12345678"></div><div><label>TELÉFONO</label><input id="nuTelefono" placeholder="0414-1234567"></div></div><div class="row2"><div><label>USUARIO</label><input id="nuUser" placeholder="usuario"></div><div><label>CONTRASEÑA</label><input id="nuPass" type="password" placeholder="contraseña"></div></div><label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="nuAdmin" style="width:auto"> Administrador</label><button class="btn btn-green btn-block" style="margin-top:12px" onclick="crearUsuario()">➕ Crear usuario</button></div></div></div>
 <div class="modal-bg" id="auditoriaModal"><div class="modal" style="max-width:680px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:1rem">📜 Auditoría por usuario</h3><button class="btn btn-gray btn-sm" onclick="document.getElementById('auditoriaModal').classList.remove('open')">✕</button></div><div id="auditoriaFiltro" style="font-size:.72rem;color:var(--muted);margin-bottom:8px"></div><div id="auditoriaList" style="max-height:58vh;overflow:auto;border-radius:10px;background:rgba(0,0,0,.25);padding:6px"></div></div></div>
@@ -865,6 +866,9 @@ function canonCodigo(c){ const x = String(c == null ? '' : c).trim(); return ALI
 const MAX_USUARIOS = 6;
 let usuarios = [];
 let usuarioActual = null;
+let sesionToken = '';
+function epochSesion(){ return localStorage.getItem('nocSesionEpoch') || '0'; }
+function tokenSesion(pass){ return hashPass(String(pass||'') + '|' + epochSesion()); }
 function hashPass(s){ const str = String(s == null ? '' : s); let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i); return (h >>> 0).toString(16); }
 function guardarUsuarios(){ try { localStorage.setItem('nocUsuarios', JSON.stringify(usuarios)); } catch(e){} }
 function cargarUsuarios(){
@@ -891,22 +895,46 @@ async function cargarUsuariosDesdeDrive(){
     const lista = (remote.customClients || []).filter(c => c && String(c.codigo || '').indexOf('__USR__') === 0).map(c => ({ id:c.id, usuario:String(c.codigo).slice(7), nombre:c.nombre, cedula:c.cedula, telefono:c.telefono, pass:c.pass, admin:!!c.admin, creado:c.creado }));
     if (!lista.length) return;
     const mapU = {};
-    usuarios.forEach(u => { if (u && u.usuario) mapU[String(u.usuario).toLowerCase()] = u; });
-    lista.forEach(u => { if (u && u.usuario && u.pass) mapU[String(u.usuario).toLowerCase()] = u; });
+    usuarios.forEach(u => { if (u) mapU[String(u.id || String(u.usuario || '').toLowerCase())] = u; });
+    lista.forEach(u => { if (u && u.usuario && u.pass) mapU[String(u.id || String(u.usuario).toLowerCase())] = u; });
     usuarios = Object.values(mapU).slice(0, MAX_USUARIOS);
+    if (usuarioActual) usuarioActual = usuarios.find(x => x.id === usuarioActual.id) || usuarioActual;
+    verificarSesionActiva();
     guardarUsuarios();
   } catch(e){}
 }
 async function iniciarSesionGuardada(){
   cargarUsuarios();
   await Promise.race([cargarUsuariosDesdeDrive(), new Promise(r => setTimeout(r, 6000))]);
-  let id = null;
-  try { const s = JSON.parse(localStorage.getItem('nocSesion') || 'null'); id = s && s.id; } catch(e){}
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('nocSesion') || 'null'); } catch(e){}
+  const id = s && s.id;
   if (id) usuarioActual = usuarios.find(x => x.id === id) || null;
+  if (usuarioActual){
+    sesionToken = (s && s.token) || '';
+    if (!s || s.token !== tokenSesion(usuarioActual.pass)) usuarioActual = null;
+  }
+  let msg = '';
+  try { msg = localStorage.getItem('nocLoginMsg') || ''; if (msg) localStorage.removeItem('nocLoginMsg'); } catch(e){}
   if (!usuarioActual){
+    sesionToken = '';
     const modal = document.getElementById('loginModal'); if (modal) modal.classList.add('open');
+    const err = document.getElementById('loginError'); if (err && msg) err.textContent = msg;
     setTimeout(() => { const el = document.getElementById('loginUser'); if (el) el.focus(); }, 150);
   } else aplicarPermisos();
+}
+function forzarCierreSesion(msg){
+  try { if (msg) localStorage.setItem('nocLoginMsg', msg); localStorage.removeItem('nocSesion'); } catch(e){}
+  usuarioActual = null;
+  sesionToken = '';
+  location.reload();
+}
+function verificarSesionActiva(){
+  if (!usuarioActual) return;
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('nocSesion') || 'null'); } catch(e){}
+  const esperado = tokenSesion(usuarioActual.pass);
+  if (!s || s.id !== usuarioActual.id || s.token !== esperado || sesionToken !== esperado) forzarCierreSesion('Tu usuario o contraseña cambió. Vuelve a ingresar.');
 }
 async function hacerLoginApp(){
   const u = String(document.getElementById('loginUser').value || '').trim().toLowerCase();
@@ -925,7 +953,8 @@ async function hacerLoginApp(){
     return;
   }
   usuarioActual = found;
-  try { if (document.getElementById('loginRemember').checked) localStorage.setItem('nocSesion', JSON.stringify({ id:found.id, ts:Date.now() })); } catch(e){}
+  sesionToken = tokenSesion(found.pass);
+  try { if (document.getElementById('loginRemember').checked) localStorage.setItem('nocSesion', JSON.stringify({ id:found.id, ts:Date.now(), token:tokenSesion(found.pass) })); } catch(e){}
   document.getElementById('loginModal').classList.remove('open');
   document.getElementById('loginError').textContent = '';
   aplicarPermisos();
@@ -1028,16 +1057,43 @@ function importarUsuarios(input){
   };
   reader.readAsText(archivo);
 }
-function cambiarMiClave(){
+function abrirMiCuenta(){
   if (!usuarioActual){ toast('⚠ Inicia sesión primero'); return; }
-  const actual = prompt('Contraseña actual:'); if (actual === null) return;
-  if (usuarioActual.pass !== hashPass(actual)){ toast('⚠ Contraseña actual incorrecta'); return; }
-  const nueva = prompt('Nueva contraseña:'); if (!nueva) return;
-  if (nueva.length < 4){ toast('⚠ La contraseña debe tener al menos 4 caracteres'); return; }
-  usuarioActual.pass = hashPass(nueva);
+  document.getElementById('mcUserActual').value = usuarioActual.usuario;
+  ['mcUserNuevo','mcPassActual','mcPassNueva','mcPassConfirma'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('miCuentaModal').classList.add('open');
+}
+async function guardarMiCuenta(){
+  if (!usuarioActual){ toast('⚠ Inicia sesión primero'); return; }
+  const actual = document.getElementById('mcPassActual').value || '';
+  if (hashPass(actual) !== usuarioActual.pass){ toast('⚠ Contraseña actual incorrecta'); return; }
+  const nuevoUser = String(document.getElementById('mcUserNuevo').value || '').trim().toLowerCase();
+  const nueva = document.getElementById('mcPassNueva').value || '';
+  const confirma = document.getElementById('mcPassConfirma').value || '';
+  let cambios = false;
+  if (nuevoUser && nuevoUser !== usuarioActual.usuario){
+    if (usuarios.some(x => x.id !== usuarioActual.id && String(x.usuario || '').toLowerCase() === nuevoUser)){ toast('⚠ Ese usuario ya existe'); return; }
+    usuarioActual.usuario = nuevoUser;
+    cambios = true;
+  }
+  if (nueva || confirma){
+    if (nueva.length < 4){ toast('⚠ La contraseña debe tener al menos 4 caracteres'); return; }
+    if (nueva !== confirma){ toast('⚠ Las contraseñas no coinciden'); return; }
+    usuarioActual.pass = hashPass(nueva);
+    cambios = true;
+  }
+  if (!cambios){ toast('⚠ No hay cambios que guardar'); return; }
+  const idx = usuarios.findIndex(x => x.id === usuarioActual.id);
+  if (idx >= 0) usuarios[idx] = usuarioActual;
   guardarUsuarios(); markDirty(); scheduleSync();
-  registrarAccion('Contraseña propia cambiada', usuarioActual.usuario);
-  toast('✓ Contraseña actualizada');
+  registrarAccion('Mi cuenta actualizada', usuarioActual.usuario);
+  aplicarPermisos();
+  localStorage.setItem('nocSesionEpoch', String(Date.now()));
+  sesionToken = tokenSesion(usuarioActual.pass);
+  try { localStorage.setItem('nocSesion', JSON.stringify({ id:usuarioActual.id, ts:Date.now(), token:sesionToken })); } catch(e){}
+  document.getElementById('miCuentaModal').classList.remove('open');
+  try { await syncToCloud(true); } catch(e){}
+  toast('✓ Mi cuenta actualizada');
 }
 function cambiarClaveUsuario(id){
   const u = usuarios.find(x => x.id === id); if (!u) return;
@@ -1809,9 +1865,11 @@ function applyRemoteIndex(remote){
   DB.customClients = Object.values(ccMap);
   if (usuariosRemotos.length){
     const mapU = {};
-    usuarios.forEach(u => { if (u && u.usuario) mapU[String(u.usuario).toLowerCase()] = u; });
-    usuariosRemotos.forEach(u => { mapU[String(u.usuario).toLowerCase()] = u; });
+    usuarios.forEach(u => { if (u) mapU[String(u.id || String(u.usuario || '').toLowerCase())] = u; });
+    usuariosRemotos.forEach(u => { mapU[String(u.id || String(u.usuario).toLowerCase())] = u; });
     usuarios = Object.values(mapU).slice(0, MAX_USUARIOS);
+    if (usuarioActual) usuarioActual = usuarios.find(x => x.id === usuarioActual.id) || usuarioActual;
+    verificarSesionActiva();
     guardarUsuarios();
   }
   if (Array.isArray(remote.hiddenClients)){ const hs = new Set([...(DB.hiddenClients || []), ...remote.hiddenClients].map(x => String(x).trim())); DB.hiddenClients = Array.from(hs); }
@@ -5139,7 +5197,9 @@ document.addEventListener('click', e => { document.querySelectorAll('.mat-panel.
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.mat-panel.open').forEach(p => { p.classList.remove('open'); const b = p.parentElement.querySelector('.mat-toggle'); if (b) b.setAttribute('aria-expanded','false'); }); });
 window.addEventListener('online', () => { toast('🌐 Conexión restaurada'); procesarColaSubidaFotos(); setTimeout(() => { encolarPendientesExistentes(); loadFromCloud().then(() => { if (isDirty()){ syncToCloud(true); } }); sendHeartbeat(); }, 5000); });
 window.addEventListener('offline', () => { setSyncBadge('📴 Sin conexión','warn'); updateActiveUsersBadge(0); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && isOnline() && driveStateReady){ pollForUpdates(); sendHeartbeat(); if (isDirty() && DB.autoSync === 'on' && !syncInProgress) syncToCloud(true); } });
+window.addEventListener('storage', e => { if (['nocSesion','nocSesionEpoch','nocUsuarios'].indexOf(e.key) >= 0) verificarSesionActiva(); });
+setInterval(verificarSesionActiva, 10000);
+document.addEventListener('visibilitychange', () => { verificarSesionActiva(); if (!document.hidden && isOnline() && driveStateReady){ pollForUpdates(); sendHeartbeat(); if (isDirty() && DB.autoSync === 'on' && !syncInProgress) syncToCloud(true); } });
 setInterval(() => { if (isDirty() && DB.autoSync === 'on' && !syncInProgress && driveStateReady && isOnline()) syncToCloud(true); }, 120000);
 function drawChartCategorias(data, canvasId, titulo){
   const cv = document.getElementById(canvasId || 'chartTipos'); if (!cv) return;
@@ -5744,7 +5804,7 @@ marciActualizarTagIA();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=84').then(function(r){ if (r) r.update(); }).catch(function(){}); });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=85').then(function(r){ if (r) r.update(); }).catch(function(){}); });
 }
 </script>
 </body>

@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v85</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v86</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -892,8 +892,10 @@ async function cargarUsuariosDesdeDrive(){
     const r = await leerIndiceDrive();
     if (!r || !r.ok) return;
     const remote = JSON.parse(r.content);
-    const lista = (remote.customClients || []).filter(c => c && String(c.codigo || '').indexOf('__USR__') === 0).map(c => ({ id:c.id, usuario:String(c.codigo).slice(7), nombre:c.nombre, cedula:c.cedula, telefono:c.telefono, pass:c.pass, admin:!!c.admin, creado:c.creado }));
-    if (!lista.length) return;
+    const ocultos = new Set([...(DB.hiddenClients || []), ...(remote.hiddenClients || [])].map(x => String(x).trim()));
+    usuarios = usuarios.filter(u => !ocultos.has('__USR__' + String(u && u.usuario || '')));
+    const lista = (remote.customClients || []).filter(c => c && String(c.codigo || '').indexOf('__USR__') === 0 && !ocultos.has(String(c.codigo).trim())).map(c => ({ id:c.id, usuario:String(c.codigo).slice(7), nombre:c.nombre, cedula:c.cedula, telefono:c.telefono, pass:c.pass, admin:!!c.admin, creado:c.creado }));
+    if (!lista.length){ guardarUsuarios(); return; }
     const mapU = {};
     usuarios.forEach(u => { if (u) mapU[String(u.id || String(u.usuario || '').toLowerCase())] = u; });
     lista.forEach(u => { if (u && u.usuario && u.pass) mapU[String(u.id || String(u.usuario).toLowerCase())] = u; });
@@ -996,6 +998,8 @@ function crearUsuario(){
   if (!nom || !usr || !pass){ toast('⚠ Nombre, usuario y contraseña son obligatorios'); return; }
   if (usuarios.length >= MAX_USUARIOS){ toast('⚠ Límite de ' + MAX_USUARIOS + ' usuarios alcanzado'); return; }
   if (usuarios.some(x => String(x.usuario).toLowerCase() === usr)){ toast('⚠ Ese usuario ya existe'); return; }
+  const codigoOculto = '__USR__' + usr;
+  DB.hiddenClients = (DB.hiddenClients || []).filter(x => String(x).trim().toLowerCase() !== codigoOculto.toLowerCase());
   usuarios.push({ id:'u_' + Date.now().toString(36), usuario:usr, nombre:nom, cedula:ced, telefono:tel, pass:hashPass(pass), admin:adm, creado:Date.now() });
   guardarUsuarios(); markDirty(); scheduleSync();
   try { syncToCloud(true); } catch(e){}
@@ -1012,15 +1016,20 @@ function cambiarRolUsuario(id){
   registrarAccion('Rol modificado', u.usuario + (u.admin ? ' → administrador' : ' → usuario'));
   renderUsuarios();
 }
-function borrarUsuario(id){
+async function borrarUsuario(id){
   const u = usuarios.find(x => x.id === id); if (!u) return;
   if (u.id === (usuarioActual && usuarioActual.id)){ toast('⚠ No puedes borrarte a ti mismo'); return; }
   if (u.admin && usuarios.filter(x => x.admin).length <= 1){ toast('⚠ Debe quedar al menos un administrador'); return; }
   if (!confirm('¿Eliminar al usuario ' + u.usuario + '?')) return;
+  const codigo = '__USR__' + String(u.usuario || '');
+  if (!DB.hiddenClients.includes(codigo)) DB.hiddenClients.push(codigo);
   usuarios = usuarios.filter(x => x.id !== id);
-  guardarUsuarios(); markDirty(); scheduleSync();
+  guardarUsuarios();
   registrarAccion('Usuario eliminado', u.usuario);
   renderUsuarios();
+  toast('✓ Usuario eliminado. Sincronizando…');
+  await save();
+  syncToCloud(true);
 }
 function exportarUsuarios(){
   if (!esAdmin()) return;
@@ -1043,6 +1052,8 @@ function importarUsuarios(input){
       let n = 0;
       lista.forEach(u => {
         if (!u || !u.usuario || !u.pass) return;
+        const codigo = '__USR__' + String(u.usuario).toLowerCase();
+        DB.hiddenClients = (DB.hiddenClients || []).filter(x => String(x).trim().toLowerCase() !== codigo);
         const idx = usuarios.findIndex(x => String(x.usuario).toLowerCase() === String(u.usuario).toLowerCase() || x.id === u.id);
         const limpio = { id:u.id || ('u_' + Date.now().toString(36) + n), usuario:String(u.usuario).toLowerCase(), nombre:String(u.nombre||u.usuario), cedula:String(u.cedula||''), telefono:String(u.telefono||''), pass:String(u.pass), admin:!!u.admin, creado:u.creado || Date.now() };
         if (idx >= 0) usuarios[idx] = limpio; else if (usuarios.length < MAX_USUARIOS) usuarios.push(limpio);
@@ -1073,6 +1084,9 @@ async function guardarMiCuenta(){
   let cambios = false;
   if (nuevoUser && nuevoUser !== usuarioActual.usuario){
     if (usuarios.some(x => x.id !== usuarioActual.id && String(x.usuario || '').toLowerCase() === nuevoUser)){ toast('⚠ Ese usuario ya existe'); return; }
+    const codigoViejo = '__USR__' + String(usuarioActual.usuario).toLowerCase();
+    if (!DB.hiddenClients.some(x => String(x).trim().toLowerCase() === codigoViejo)) DB.hiddenClients.push(codigoViejo);
+    DB.hiddenClients = DB.hiddenClients.filter(x => String(x).trim().toLowerCase() !== '__USR__' + nuevoUser);
     usuarioActual.usuario = nuevoUser;
     cambios = true;
   }
@@ -1122,7 +1136,7 @@ function renderAuditoria(){
   list.innerHTML = filtrados.length ? filtrados.map(e => '<div class="audit-row"><b>' + escapeHtml(e.usuario) + '</b> · ' + escapeHtml(e.accion) + ' · ' + new Date(e.ts).toLocaleString('es-VE') + (e.detalle ? '<br><span style="color:var(--muted)">' + escapeHtml(e.detalle) + '</span>' : '') + '</div>').join('') : '<div class="empty">Sin movimientos registrados.</div>';
 }
 let materialModalCtx = { cod:null, key:null };
-let syncInProgress = false, syncTimer = null;
+let syncInProgress = false, syncTimer = null, syncWatchdog = null;
 let evidCurrentFolder = null, lightboxItems = [], lightboxIndex = 0, bannerDismissed = false;
 let downloadState = { active:false, total:0, done:0, failed:0, currentFile:'', errors:[] };
 let editingVisitId = {};
@@ -1740,8 +1754,11 @@ async function syncToCloud(silent){
   if (syncInProgress) return;
   if (!isOnline()){ setSyncBadge('📴 Sin conexión','warn'); return; }
   if (!driveStateReady){ if (!silent) toast('⏳ Esperando Drive…'); setTimeout(() => { if (driveStateReady && !syncInProgress) syncToCloud(silent); }, 8000); return; }
+  if (syncTimer){ clearTimeout(syncTimer); syncTimer = null; }
   syncInProgress = true;
-  if (!silent) setSyncBadge('☁️ Sincronizando…','info');
+  setSyncBadge('☁️ Sincronizando…','info');
+  clearTimeout(syncWatchdog);
+  syncWatchdog = setTimeout(() => { if (syncInProgress){ syncInProgress = false; setSyncBadge('⚠ Sync tardía, se reintentará','warn'); } }, 180000);
   let done = 0, failed = 0;
   try {
     sanitizeDB();
@@ -1776,7 +1793,11 @@ async function syncToCloud(silent){
       const excelBuffer = XLSX.write(wb, { bookType:'xlsx', type:'array', cellStyles:true });
       excelBase64 = arrayBufferToBase64(excelBuffer);
     } catch(e){ console.warn('No se pudo generar el Excel de sincronización:', e); }
-    const resp = await callBackendWriteAndRead({ action:'saveIndex', index: JSON.stringify(indexData), deletions, deletedPhotos, deviceId: getDeviceId(), excelBase64 });
+    const resp = await Promise.race([
+      callBackendWriteAndRead({ action:'saveIndex', index: JSON.stringify(indexData), deletions, deletedPhotos, deviceId: getDeviceId(), excelBase64 }),
+      new Promise(r => setTimeout(() => r({ ok:false, timeout:true }), 150000))
+    ]);
+    if (resp && resp.timeout) toast('⚠ Drive tardó demasiado. Se reintentará.');
     if (!resp || !resp.ok || !resp.merged){
       // Si el índice no se guardó, NO se borran las marcas de eliminación: se reintenta todo después.
       setSyncBadge('⚠ Índice no guardado','warn');
@@ -1802,7 +1823,7 @@ async function syncToCloud(silent){
     }
     updateSyncStatusBox();
   } catch(err){ setSyncBadge('⚠ Error','err'); }
-  finally { syncInProgress = false; }
+  finally { clearTimeout(syncWatchdog); syncInProgress = false; updateSyncStatusBox(); }
 }
 async function confirmarSubida(item){
   // Apps Script puede tardar unos segundos en reflejar la foto recién subida.
@@ -1853,11 +1874,14 @@ function applyRemoteIndex(remote){
   }
   const ccMap = {};
   for (const c of (DB.customClients || [])) if (c && c.codigo && String(c.codigo).indexOf('__USR__') !== 0) ccMap[String(c.codigo)] = c;
+  const hiddenUsr = new Set([...(DB.hiddenClients || []), ...(remote.hiddenClients || [])].map(x => String(x).trim()));
+  usuarios = usuarios.filter(u => !hiddenUsr.has('__USR__' + String(u && u.usuario || '')));
   const usuariosRemotos = [];
   for (const c of (remote.customClients || [])){
     if (!c || !c.codigo) continue;
     const cod = String(c.codigo);
     if (cod.indexOf('__USR__') === 0){
+      if (hiddenUsr.has(cod)) continue;
       const usuario = cod.slice(7);
       if (usuario && c.pass) usuariosRemotos.push({ id:c.id || ('u_' + usuario), usuario, nombre:c.nombre || usuario, cedula:c.cedula || '', telefono:c.telefono || '', pass:c.pass, admin:!!c.admin, creado:c.creado || Date.now() });
     } else ccMap[cod] = c;
@@ -1914,7 +1938,8 @@ function buildIndex(){
   const evidMeta = {};
   const sup = DB.evid['super_sig'];
   if (sup && typeof sup === 'object' && sup.filename) evidMeta.super_sig = { filename: sup.filename, fileId: sup.fileId || null };
-  const clientesSerializables = (DB.customClients || []).concat(usuarios.map(u => ({ codigo:'__USR__' + String(u.usuario || ''), id:u.id, nombre:u.nombre, cedula:u.cedula, telefono:u.telefono, pass:u.pass, admin:!!u.admin, creado:u.creado || Date.now(), custom:true })));
+  const ocultosUsr = new Set((DB.hiddenClients || []).map(x => String(x).trim()));
+  const clientesSerializables = (DB.customClients || []).concat(usuarios.filter(u => !ocultosUsr.has('__USR__' + String(u && u.usuario || ''))).map(u => ({ codigo:'__USR__' + String(u.usuario || ''), id:u.id, nombre:u.nombre, cedula:u.cedula, telefono:u.telefono, pass:u.pass, admin:!!u.admin, creado:u.creado || Date.now(), custom:true })));
   return { version: 10, month: DB.month, resp: DB.resp, comp: DB.comp, autoSync: DB.autoSync, visits: visitsSerializable, customClients: clientesSerializables, hiddenClients: DB.hiddenClients, photosMeta, evidMeta, updatedAt: new Date().toISOString() };
 }
 function setSyncProgress(pct){ const el = document.getElementById('syncProgress'); if (el) el.style.width = pct + '%'; }

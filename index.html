@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v86</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v87</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -861,7 +861,8 @@ function tipoVisitaDe(v){ return normalizarTipoVisita(v && v.tipoVisita); }
 let DB = { visits:{}, photos:{}, evid:{}, month:'', resp:'', customClients:[], hiddenClients:[], comp:'media', autoSync:'on' };
 let antiTajada = []; try { antiTajada = JSON.parse(localStorage.getItem('nocAntiTajada') || '[]'); if (!Array.isArray(antiTajada)) antiTajada = []; } catch(e){ antiTajada = []; }
 function esAntiTajada(cod){ const x = String(cod == null ? '' : cod).trim(); return x === '2025' || antiTajada.indexOf(x) >= 0; }
-const ALIAS_CODIGOS = { '2881':'002881', '3257':'3239', '9959':'3239' };
+const ALIAS_CODIGOS = { '2881':'002881', '9959':'3239' };
+const CLIENTES_RESTAURADOS = ['3257'];
 function canonCodigo(c){ const x = String(c == null ? '' : c).trim(); return ALIAS_CODIGOS[x] || x; }
 const MAX_USUARIOS = 6;
 let usuarios = [];
@@ -1177,7 +1178,7 @@ function sanitizeDB(){
   if (!DB.evid || typeof DB.evid !== 'object') DB.evid = {};
   if (!Array.isArray(DB.customClients)) DB.customClients = [];
   if (!Array.isArray(DB.hiddenClients)) DB.hiddenClients = [];
-  DB.hiddenClients = DB.hiddenClients.filter(c => !esAntiTajada(c));
+  DB.hiddenClients = DB.hiddenClients.filter(c => !esAntiTajada(c) && !CLIENTES_RESTAURADOS.includes(String(c).trim()));
   if (!DB.comp) DB.comp = 'media';
   if (!DB.autoSync) DB.autoSync = 'on';
   if (typeof DB.month !== 'string' || !DB.month) DB.month = getMesAnioActual();
@@ -1896,7 +1897,7 @@ function applyRemoteIndex(remote){
     verificarSesionActiva();
     guardarUsuarios();
   }
-  if (Array.isArray(remote.hiddenClients)){ const hs = new Set([...(DB.hiddenClients || []), ...remote.hiddenClients].map(x => String(x).trim())); DB.hiddenClients = Array.from(hs); }
+  if (Array.isArray(remote.hiddenClients)){ const hs = new Set([...(DB.hiddenClients || []), ...remote.hiddenClients].map(x => String(x).trim()).filter(x => !CLIENTES_RESTAURADOS.includes(x))); DB.hiddenClients = Array.from(hs); }
   const hiddenSet = new Set((DB.hiddenClients || []).map(x => String(x).trim()));
   DB.customClients = (DB.customClients || []).filter(c => c && c.codigo && !hiddenSet.has(String(c.codigo).trim()));
   DB.evidMeta = Object.assign({}, DB.evidMeta || {}, remote.evidMeta || {});
@@ -2176,7 +2177,7 @@ async function restablecerDesdeDrive(){
     for (const cod in (remote.visits || {})) visits[cod] = safeArray(remote.visits[cod]).filter(v => v && v.id);
     DB.visits = visits;
     if (Array.isArray(remote.customClients)) DB.customClients = remote.customClients;
-    if (Array.isArray(remote.hiddenClients)) DB.hiddenClients = remote.hiddenClients;
+    if (Array.isArray(remote.hiddenClients)) DB.hiddenClients = remote.hiddenClients.filter(x => !CLIENTES_RESTAURADOS.includes(String(x).trim()));
     sanitizeDB();
     aplicarAntiTajada();
     await saveLocal();

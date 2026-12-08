@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v87</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v88</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -860,7 +860,8 @@ function tipoClienteDe(c){ return normalizarTipoCliente(c && c.tipo); }
 function tipoVisitaDe(v){ return normalizarTipoVisita(v && v.tipoVisita); }
 let DB = { visits:{}, photos:{}, evid:{}, month:'', resp:'', customClients:[], hiddenClients:[], comp:'media', autoSync:'on' };
 let antiTajada = []; try { antiTajada = JSON.parse(localStorage.getItem('nocAntiTajada') || '[]'); if (!Array.isArray(antiTajada)) antiTajada = []; } catch(e){ antiTajada = []; }
-function esAntiTajada(cod){ const x = String(cod == null ? '' : cod).trim(); return x === '2025' || antiTajada.indexOf(x) >= 0; }
+const ANTI_TAJADA_IGNORAR = ['002881'];
+function esAntiTajada(cod){ const x = String(cod == null ? '' : cod).trim(); return !ANTI_TAJADA_IGNORAR.includes(x) && (x === '2025' || antiTajada.indexOf(x) >= 0); }
 const ALIAS_CODIGOS = { '2881':'002881', '9959':'3239' };
 const CLIENTES_RESTAURADOS = ['3257'];
 function canonCodigo(c){ const x = String(c == null ? '' : c).trim(); return ALIAS_CODIGOS[x] || x; }
@@ -3035,10 +3036,15 @@ function editClient(cod){
   document.getElementById('editClientModal').classList.add('open');
 }
 function deleteClient(cod){
-  if (esAntiTajada(cod)){ toast('⚠ Cliente protegido por Anti TAJADA'); return; }
+  const protegido = esAntiTajada(cod);
   const c = getClientByCode(cod);
   const nombre = c ? c.nombre : cod;
-  if (!confirm('¿OCULTAR CLIENTE "' + nombre + '" (# ' + cod + ')?\n\n• Se quita de la agenda\n• Sus visitas y fotos se conservan en una copia oculta\n• Un administrador puede recuperarlas\n\n¿Continuar?')) return;
+  const aviso = protegido ? '\n\n⚠ Este cliente está protegido por Anti TAJADA. Al confirmar se quita esa protección y se ocultará.' : '';
+  if (!confirm('¿OCULTAR CLIENTE "' + nombre + '" (# ' + cod + ')?\n\n• Se quita de la agenda\n• Sus visitas y fotos se conservan en una copia oculta\n• Un administrador puede recuperarlas' + aviso + '\n\n¿Continuar?')) return;
+  if (protegido){
+    antiTajada = antiTajada.filter(x => String(x).trim() !== cod);
+    try { localStorage.setItem('nocAntiTajada', JSON.stringify(antiTajada)); } catch(e){}
+  }
   const arch = archivoVisitas();
   arch[cod] = arch[cod] || [];
   getVisits(cod).forEach(v => { if (v && v.id && !arch[cod].some(x => x && x.id === v.id)) arch[cod].push(v); });

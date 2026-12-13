@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v88</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v89</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -1009,6 +1009,7 @@ function crearUsuario(){
   ['nuNombre','nuCedula','nuTelefono','nuUser','nuPass'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('nuAdmin').checked = false;
   renderUsuarios();
+  document.getElementById('usuariosModal').classList.remove('open');
   toast('✓ Usuario creado: ' + usr);
 }
 function cambiarRolUsuario(id){
@@ -2975,7 +2976,7 @@ function onObsInput(cod, value){
   obsTimer[cod] = setTimeout(() => { saveLocal(); markDirty(); }, 800);
   formsAbiertos.add(cod);
 }
-function toggleDay(cod, di){ const v = getCurrentVisit(cod) || getLatestVisit(cod); if (!v){ toast('⚠ Crea una visita primero'); return; } v.days = v.days || []; const i = v.days.indexOf(di); if (i >= 0) v.days.splice(i, 1); else v.days.push(di); v.updatedAt = new Date().toISOString(); const scrollY = window.scrollY; save(); renderAgenda(); requestAnimationFrame(() => window.scrollTo(0, scrollY)); }
+async function toggleDay(cod, di){ const v = getCurrentVisit(cod) || getLatestVisit(cod); if (!v){ toast('⚠ Crea una visita primero'); return; } v.days = v.days || []; const i = v.days.indexOf(di); if (i >= 0) v.days.splice(i, 1); else v.days.push(di); v.updatedAt = new Date().toISOString(); const scrollY = window.scrollY; try { await save(); } catch(e){ toast('⚠ Error guardando: ' + e.message); console.error(e); } renderAgenda(); requestAnimationFrame(() => window.scrollTo(0, scrollY)); }
 function toggleForm(cod){
   const f = document.getElementById('form-' + cod);
   if (!f) return;
@@ -2997,7 +2998,7 @@ function toggleForm(cod){
     formsAbiertos.delete(cod);
   }
 }
-function saveVisit(cod){ const v = getCurrentVisit(cod); if (!v) return; const pasada = visitaPasada(v); const fEl = document.getElementById('f-' + cod); if (fEl && !pasada) v.fecha = fEl.value; const hEl = document.getElementById('h-' + cod); if (hEl && !pasada) v.hora = hEl.value; const tvEl = document.getElementById('tv-' + cod); if (tvEl) v.tipoVisita = tvEl.value; const eEl = document.getElementById('e-' + cod); if (eEl) v.estado = eEl.value; const obsEl = document.getElementById('o-' + cod); if (obsEl) v.obs = obsEl.value; v.updatedAt = new Date().toISOString(); save(); updatePhotoReq(cod); }
+async function saveVisit(cod){ const v = getCurrentVisit(cod); if (!v) return; const pasada = visitaPasada(v); const fEl = document.getElementById('f-' + cod); if (fEl && !pasada) v.fecha = fEl.value; const hEl = document.getElementById('h-' + cod); if (hEl && !pasada) v.hora = hEl.value; const tvEl = document.getElementById('tv-' + cod); if (tvEl) v.tipoVisita = tvEl.value; const eEl = document.getElementById('e-' + cod); if (eEl) v.estado = eEl.value; const obsEl = document.getElementById('o-' + cod); if (obsEl) v.obs = obsEl.value; v.updatedAt = new Date().toISOString(); try { await save(); } catch(e){ toast('⚠ Error guardando: ' + e.message); console.error(e); } updatePhotoReq(cod); }
 
 function addClient(){
   const cod = document.getElementById('ncCodigo').value.trim();
@@ -3195,7 +3196,7 @@ function initSig(id, intentos){
   if (!firmaData){ if (id === 'sigSuper'){ firmaData = DB.evid['super_sig'] && DB.evid['super_sig'].data; } else if (id.startsWith('sig-')){ const cod = id.replace('sig-',''); const v = getCurrentVisit(cod); firmaData = v && v.firma && v.firma.data; } }
   if (firmaData){ const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, c.width, c.height); img.src = firmaData; }
 }
-function clearSig(id){ const c = document.getElementById(id); if (c){ c.getContext('2d').clearRect(0, 0, c.width, c.height); delete sigData[id]; } if (id === 'sigSuper'){ delete DB.evid['super_sig']; save(); } else if (id.startsWith('sig-')){ const cod = id.replace('sig-',''); const v = getCurrentVisit(cod); if (v) delete v.firma; save(); renderAgenda(); } }
+async function clearSig(id){ const c = document.getElementById(id); if (c){ c.getContext('2d').clearRect(0, 0, c.width, c.height); delete sigData[id]; } if (id === 'sigSuper'){ delete DB.evid['super_sig']; try { await save(); } catch(e){ toast('⚠ Error guardando: ' + e.message); console.error(e); } } else if (id.startsWith('sig-')){ const cod = id.replace('sig-',''); const v = getCurrentVisit(cod); if (v) delete v.firma; try { await save(); } catch(e){ toast('⚠ Error guardando: ' + e.message); console.error(e); } renderAgenda(); } }
 
 /* ---- Subida inmediata de fotos: cola propia + reintentos + progreso "x de y" ----
    Antes las fotos esperaban a syncToCloud() y se quedaban en "⏳" para siempre
@@ -3467,7 +3468,7 @@ function delPhoto(cod, i){
   toast('🗑️ Foto eliminada');
 }
 
-function guardarVisita(cod, nombre){
+async function guardarVisita(cod, nombre){
   const v = getCurrentVisit(cod);
   if (!v){ toast('⚠ No hay visita activa'); return; }
   const fEl = document.getElementById('f-' + cod);
@@ -3501,8 +3502,13 @@ function guardarVisita(cod, nombre){
   v.updatedAt = new Date().toISOString();
   registrarAccion('Visita modificada', '#' + cod + ' · ' + (v.fecha || 'sin fecha') + ' · ' + (v.estado || ''));
   const scrollY = window.scrollY;
-  save();
-  toast('✓ Visita guardada');
+  try {
+    await save();
+    toast('✓ Visita guardada');
+  } catch(e){
+    toast('⚠ Error guardando: ' + e.message);
+    console.error(e);
+  }
   renderAgenda();
   requestAnimationFrame(() => window.scrollTo(0, scrollY));
 }

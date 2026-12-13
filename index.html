@@ -1139,7 +1139,7 @@ function renderAuditoria(){
   list.innerHTML = filtrados.length ? filtrados.map(e => '<div class="audit-row"><b>' + escapeHtml(e.usuario) + '</b> · ' + escapeHtml(e.accion) + ' · ' + new Date(e.ts).toLocaleString('es-VE') + (e.detalle ? '<br><span style="color:var(--muted)">' + escapeHtml(e.detalle) + '</span>' : '') + '</div>').join('') : '<div class="empty">Sin movimientos registrados.</div>';
 }
 let materialModalCtx = { cod:null, key:null };
-let syncInProgress = false, syncTimer = null, syncWatchdog = null;
+let syncInProgress = false, syncTimer = null, syncWatchdog = null, syncRetries = 0;
 let evidCurrentFolder = null, lightboxItems = [], lightboxIndex = 0, bannerDismissed = false;
 let downloadState = { active:false, total:0, done:0, failed:0, currentFile:'', errors:[] };
 let editingVisitId = {};
@@ -1268,8 +1268,8 @@ async function saveLocal(){
   try {
     if (typeof localForage !== 'undefined'){
       // Con límite de tiempo: si IndexedDB se bloquea, la app no debe quedarse "guardando" para siempre.
-      await Promise.race([localForage.ready(), new Promise((_, rej) => setTimeout(() => rej(new Error('localForage ready timeout')), 8000))]);
-      await Promise.race([localForage.setItem('nocVisitasDB', DB), new Promise((_, rej) => setTimeout(() => rej(new Error('localForage setItem timeout')), 15000))]);
+      await Promise.race([localForage.ready(), new Promise((_, rej) => setTimeout(() => rej(new Error('localForage ready timeout')), 20000))]);
+      await Promise.race([localForage.setItem('nocVisitasDB', DB), new Promise((_, rej) => setTimeout(() => rej(new Error('localForage setItem timeout')), 45000))]);
     }
   } catch(e){ console.warn('Error guardando localForage:', e); }
   try {
@@ -1306,8 +1306,8 @@ async function loadLocal(){
   let db = null;
   try{
     if (typeof localForage !== 'undefined'){
-      await Promise.race([localForage.ready(), new Promise((_, rej) => setTimeout(() => rej(new Error('localForage ready timeout')), 8000))]);
-      db = await Promise.race([localForage.getItem('nocVisitasDB'), new Promise((_, rej) => setTimeout(() => rej(new Error('localForage getItem timeout')), 12000))]);
+      await Promise.race([localForage.ready(), new Promise((_, rej) => setTimeout(() => rej(new Error('localForage ready timeout')), 20000))]);
+      db = await Promise.race([localForage.getItem('nocVisitasDB'), new Promise((_, rej) => setTimeout(() => rej(new Error('localForage getItem timeout')), 30000))]);
     }
   }catch(e){}
   try {
@@ -1686,7 +1686,7 @@ async function callBackendWriteAndRead(payload){
   // Se espera y se reintenta la lectura: antes un único intento fallaba si Apps Script tardaba.
   for (let i = 0; i < 3; i++){
     await new Promise(r => setTimeout(r, 2000 + i * 1500));
-    try { const res = await callBackendRead({ action:'getIndex' }, 45000, 90000); if (res && res.ok && res.content){ return { ok: true, merged: res.content }; } } catch(e){}
+    try { const res = await callBackendRead({ action:'getIndex' }, 120000, 180000); if (res && res.ok && res.content){ return { ok: true, merged: res.content }; } } catch(e){}
   }
   return { ok: false };
 }
@@ -1761,7 +1761,19 @@ async function syncToCloud(silent){
   syncInProgress = true;
   setSyncBadge('☁️ Sincronizando…','info');
   clearTimeout(syncWatchdog);
-  syncWatchdog = setTimeout(() => { if (syncInProgress){ syncInProgress = false; setSyncBadge('⚠ Sync tardía, se reintentará','warn'); } }, 180000);
+  syncWatchdog = setTimeout(() => {
+    if (syncInProgress){
+      syncRetries++;
+      if (syncRetries <= 2){
+        log.warn('Sync watchdog: reintento ' + syncRetries);
+        syncToCloud(true);
+      } else {
+        syncInProgress = false;
+        setSyncBadge('⚠ Sync fallida tras reintentos','err');
+        toast('⚠ Sincronización fallida tras reintentos. Revisa conexión.');
+      }
+    }
+  }, 600000);
   let done = 0, failed = 0;
   try {
     sanitizeDB();
@@ -1798,7 +1810,7 @@ async function syncToCloud(silent){
     } catch(e){ console.warn('No se pudo generar el Excel de sincronización:', e); }
     const resp = await Promise.race([
       callBackendWriteAndRead({ action:'saveIndex', index: JSON.stringify(indexData), deletions, deletedPhotos, deviceId: getDeviceId(), excelBase64 }),
-      new Promise(r => setTimeout(() => r({ ok:false, timeout:true }), 150000))
+      new Promise(r => setTimeout(() => r({ ok:false, timeout:true }), 600000))
     ]);
     if (resp && resp.timeout) toast('⚠ Drive tardó demasiado. Se reintentará.');
     if (!resp || !resp.ok || !resp.merged){
@@ -1826,7 +1838,7 @@ async function syncToCloud(silent){
     }
     updateSyncStatusBox();
   } catch(err){ setSyncBadge('⚠ Error','err'); }
-  finally { clearTimeout(syncWatchdog); syncInProgress = false; updateSyncStatusBox(); }
+  finally { clearTimeout(syncWatchdog); syncInProgress = false; syncRetries = 0; updateSyncStatusBox(); }
 }
 async function confirmarSubida(item){
   // Apps Script puede tardar unos segundos en reflejar la foto recién subida.
@@ -1986,7 +1998,7 @@ async function loadFromCloud(force){
     driveProgress(6, '☁️ Preparando Drive…', 'Mostrando los datos guardados en este equipo', { limit: 14 });
     setSyncBadge('📥 Cargando Drive…','info');
     updateSyncStatusBox();
-    const timeoutGlobal = setTimeout(() => { if (!driveStateReady){ driveStateReady = true; setSyncBadge('⚠ Drive lento','warn'); updateSyncStatusBox(); } }, 90000);
+    const timeoutGlobal = setTimeout(() => { if (!driveStateReady){ driveStateReady = true; setSyncBadge('⚠ Drive lento','warn'); updateSyncStatusBox(); } }, 180000);
 
     const localHasData = Object.keys(DB.visits || {}).length > 0 || Object.keys(DB.photos || {}).length > 0;
     // Si hay fotos locales esperando, NO descargar el índice viejo: puede borrar lo que acabamos de subir.

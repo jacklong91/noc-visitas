@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v93</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v94</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -861,9 +861,9 @@ function tipoVisitaDe(v){ return normalizarTipoVisita(v && v.tipoVisita); }
 let DB = { visits:{}, photos:{}, evid:{}, month:'', resp:'', customClients:[], hiddenClients:[], comp:'media', autoSync:'on' };
 let antiTajada = []; try { antiTajada = JSON.parse(localStorage.getItem('nocAntiTajada') || '[]'); if (!Array.isArray(antiTajada)) antiTajada = []; } catch(e){ antiTajada = []; }
 const ANTI_TAJADA_IGNORAR = ['002881'];
-function esAntiTajada(cod){ const x = String(cod == null ? '' : cod).trim(); return !ANTI_TAJADA_IGNORAR.includes(x) && (x === '2025' || antiTajada.indexOf(x) >= 0); }
+function esAntiTajada(cod){ const x = String(cod == null ? '' : cod).trim(); if (getDeletedClients().indexOf(x)>=0) return false; return !ANTI_TAJADA_IGNORAR.includes(x) && (x === '2025' || antiTajada.indexOf(x) >= 0); }
 const ALIAS_CODIGOS = { '2881':'002881', '9959':'3239' };
-const CLIENTES_RESTAURADOS = ['3257','10555','R4143'];
+const CLIENTES_RESTAURADOS = [];
 function canonCodigo(c){ const x = String(c == null ? '' : c).trim(); return ALIAS_CODIGOS[x] || x; }
 const MAX_USUARIOS = 6;
 let usuarios = [];
@@ -873,6 +873,19 @@ function epochSesion(){ return localStorage.getItem('nocSesionEpoch') || '0'; }
 function tokenSesion(pass){ return hashPass(String(pass||'') + '|' + epochSesion()); }
 function hashPass(s){ const str = String(s == null ? '' : s); let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i); return (h >>> 0).toString(16); }
 function guardarUsuarios(){ try { localStorage.setItem('nocUsuarios', JSON.stringify(usuarios)); } catch(e){} }
+function markUserDeleted(username){ if (!username) return; try { const now=Date.now(); const d=JSON.parse(localStorage.getItem('nocDeletedUsers')||'{}'); for (const k in d) if (now-d[k]>604800000) delete d[k]; d[String(username).toLowerCase()]=now; localStorage.setItem('nocDeletedUsers', JSON.stringify(d)); } catch(e){} }
+function getDeletedUsers(){ try { const now=Date.now(); const d=JSON.parse(localStorage.getItem('nocDeletedUsers')||'{}'); return Object.keys(d).filter(k=>now-d[k]<=604800000); } catch(e){ return []; } }
+function migrarUsuariosOcultos(hidden){
+  try {
+    if (localStorage.getItem('nocMigratedHiddenUsers')==='1') return;
+    const d = JSON.parse(localStorage.getItem('nocDeletedUsers')||'{}');
+    (hidden||[]).forEach(x => { const s=String(x).trim(); if (s.indexOf('__USR__')===0) d[s.slice(7).toLowerCase()]=Date.now(); });
+    localStorage.setItem('nocDeletedUsers', JSON.stringify(d));
+    localStorage.setItem('nocMigratedHiddenUsers','1');
+  } catch(e){}
+}
+function markClientDeleted(cod){ if (!cod) return; try { const now=Date.now(); const d=JSON.parse(localStorage.getItem('nocDeletedClients')||'{}'); for (const k in d) if (now-d[k]>604800000) delete d[k]; d[String(cod).trim()]=now; localStorage.setItem('nocDeletedClients', JSON.stringify(d)); } catch(e){} }
+function getDeletedClients(){ try { const now=Date.now(); const d=JSON.parse(localStorage.getItem('nocDeletedClients')||'{}'); return Object.keys(d).filter(k=>now-d[k]<=604800000); } catch(e){ return []; } }
 function guardarUsuariosEnDrive(){
   try {
     const indexData = buildIndex();
@@ -904,9 +917,10 @@ async function cargarUsuariosDesdeDrive(){
     const r = await leerIndiceDrive();
     if (!r || !r.ok) return;
     const remote = JSON.parse(r.content);
-    const ocultos = new Set([...(DB.hiddenClients || []), ...(remote.hiddenClients || [])].map(x => String(x).trim()));
-    usuarios = usuarios.filter(u => !ocultos.has('__USR__' + String(u && u.usuario || '')));
-    const lista = (remote.customClients || []).filter(c => c && String(c.codigo || '').indexOf('__USR__') === 0 && !ocultos.has(String(c.codigo).trim())).map(c => ({ id:c.id, usuario:String(c.codigo).slice(7), nombre:c.nombre, cedula:c.cedula, telefono:c.telefono, pass:c.pass, admin:!!c.admin, creado:c.creado }));
+    migrarUsuariosOcultos([...(DB.hiddenClients||[]), ...(remote.hiddenClients||[])]);
+    const borrados = new Set(getDeletedUsers());
+    usuarios = usuarios.filter(u => !borrados.has(String(u && u.usuario || '').toLowerCase()));
+    const lista = (remote.customClients || []).filter(c => c && String(c.codigo || '').indexOf('__USR__') === 0 && !borrados.has(String(c.codigo).slice(7).toLowerCase())).map(c => ({ id:c.id, usuario:String(c.codigo).slice(7), nombre:c.nombre, cedula:c.cedula, telefono:c.telefono, pass:c.pass, admin:!!c.admin, creado:c.creado }));
     if (!lista.length){ guardarUsuarios(); return; }
     const mapU = {};
     usuarios.forEach(u => { if (u) mapU[String(u.id || String(u.usuario || '').toLowerCase())] = u; });
@@ -1012,8 +1026,10 @@ function crearUsuario(){
   if (usuarios.some(x => String(x.usuario).toLowerCase() === usr)){ toast('⚠ Ese usuario ya existe'); return; }
   const codigoOculto = '__USR__' + usr;
   DB.hiddenClients = (DB.hiddenClients || []).filter(x => String(x).trim().toLowerCase() !== codigoOculto.toLowerCase());
+  try { const d=JSON.parse(localStorage.getItem('nocDeletedUsers')||'{}'); for (const k of Object.keys(d)) if (String(k).toLowerCase()===('u_'+usr).toLowerCase() || String(k).toLowerCase()===usr) delete d[k]; localStorage.setItem('nocDeletedUsers', JSON.stringify(d)); } catch(e){}
   usuarios.push({ id:'u_' + Date.now().toString(36), usuario:usr, nombre:nom, cedula:ced, telefono:tel, pass:hashPass(pass), admin:adm, creado:Date.now() });
   guardarUsuarios(); markDirty(); guardarUsuariosEnDrive();
+  sincronizarAhora();
   registrarAccion('Usuario creado', usr + (adm ? ' (administrador)' : ''));
   ['nuNombre','nuCedula','nuTelefono','nuUser','nuPass'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('nuAdmin').checked = false;
@@ -1035,6 +1051,7 @@ async function borrarUsuario(id){
   if (!confirm('¿Eliminar al usuario ' + u.usuario + '?')) return;
   const codigo = '__USR__' + String(u.usuario || '');
   if (!DB.hiddenClients.includes(codigo)) DB.hiddenClients.push(codigo);
+  markUserDeleted(u.usuario);
   usuarios = usuarios.filter(x => x.id !== id);
   guardarUsuarios();
   registrarAccion('Usuario eliminado', u.usuario);
@@ -1914,14 +1931,15 @@ function applyRemoteIndex(remote){
   }
   const ccMap = {};
   for (const c of (DB.customClients || [])) if (c && c.codigo && String(c.codigo).indexOf('__USR__') !== 0) ccMap[String(c.codigo)] = c;
-  const hiddenUsr = new Set([...(DB.hiddenClients || []), ...(remote.hiddenClients || [])].map(x => String(x).trim()));
-  usuarios = usuarios.filter(u => !hiddenUsr.has('__USR__' + String(u && u.usuario || '')));
+  migrarUsuariosOcultos([...(DB.hiddenClients||[]), ...(remote.hiddenClients||[])]);
+  const borrados = new Set(getDeletedUsers());
+  usuarios = usuarios.filter(u => !borrados.has(String(u && u.usuario || '').toLowerCase()));
   const usuariosRemotos = [];
   for (const c of (remote.customClients || [])){
     if (!c || !c.codigo) continue;
     const cod = String(c.codigo);
     if (cod.indexOf('__USR__') === 0){
-      if (hiddenUsr.has(cod)) continue;
+      if (borrados.has(cod.slice(7).toLowerCase())) continue;
       const usuario = cod.slice(7);
       if (usuario && c.pass) usuariosRemotos.push({ id:c.id || ('u_' + usuario), usuario, nombre:c.nombre || usuario, cedula:c.cedula || '', telefono:c.telefono || '', pass:c.pass, admin:!!c.admin, creado:c.creado || Date.now() });
     } else ccMap[cod] = c;
@@ -1978,8 +1996,9 @@ function buildIndex(){
   const evidMeta = {};
   const sup = DB.evid['super_sig'];
   if (sup && typeof sup === 'object' && sup.filename) evidMeta.super_sig = { filename: sup.filename, fileId: sup.fileId || null };
-  const ocultosUsr = new Set((DB.hiddenClients || []).map(x => String(x).trim()));
-  const clientesSerializables = (DB.customClients || []).concat(usuarios.filter(u => !ocultosUsr.has('__USR__' + String(u && u.usuario || ''))).map(u => ({ codigo:'__USR__' + String(u.usuario || ''), id:u.id, nombre:u.nombre, cedula:u.cedula, telefono:u.telefono, pass:u.pass, admin:!!u.admin, creado:u.creado || Date.now(), custom:true })));
+  const borradosUsr = new Set(getDeletedUsers());
+  const borradosCli = new Set(getDeletedClients());
+  const clientesSerializables = (DB.customClients || []).filter(c => !borradosCli.has(String(c && c.codigo || '').trim())).concat(usuarios.filter(u => !borradosUsr.has(String(u && u.usuario || '').toLowerCase())).map(u => ({ codigo:'__USR__' + String(u.usuario || ''), id:u.id, nombre:u.nombre, cedula:u.cedula, telefono:u.telefono, pass:u.pass, admin:!!u.admin, creado:u.creado || Date.now(), custom:true })));
   return { version: 10, month: DB.month, resp: DB.resp, comp: DB.comp, autoSync: DB.autoSync, visits: visitsSerializable, customClients: clientesSerializables, hiddenClients: DB.hiddenClients, photosMeta, evidMeta, updatedAt: new Date().toISOString() };
 }
 function setSyncProgress(pct){ const el = document.getElementById('syncProgress'); if (el) el.style.width = pct + '%'; }
@@ -3091,6 +3110,7 @@ function deleteClient(cod){
   delete editingVisitId[cod];
   formsAbiertos.delete(cod);
   if (!DB.hiddenClients.includes(cod)) DB.hiddenClients.push(cod);
+  markClientDeleted(cod);
   registrarAccion('Cliente ocultado', '#' + cod + ' · ' + nombre);
   save();
   renderAgenda(); renderEvid(); renderResumen();

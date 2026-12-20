@@ -1,5 +1,5 @@
 /* Service Worker — Registro de Visitas NOC N2 */
-const CACHE = 'noc-n2-v93';
+const CACHE = 'noc-n2-v94';
 const SHELL = [
   './',
   './index.html',

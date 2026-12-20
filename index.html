@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v91</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v92</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -1004,7 +1004,7 @@ function crearUsuario(){
   DB.hiddenClients = (DB.hiddenClients || []).filter(x => String(x).trim().toLowerCase() !== codigoOculto.toLowerCase());
   usuarios.push({ id:'u_' + Date.now().toString(36), usuario:usr, nombre:nom, cedula:ced, telefono:tel, pass:hashPass(pass), admin:adm, creado:Date.now() });
   guardarUsuarios(); markDirty(); scheduleSync();
-  try { syncToCloud(true); } catch(e){}
+  sincronizarAhora();
   registrarAccion('Usuario creado', usr + (adm ? ' (administrador)' : ''));
   ['nuNombre','nuCedula','nuTelefono','nuUser','nuPass'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('nuAdmin').checked = false;
@@ -1030,9 +1030,9 @@ async function borrarUsuario(id){
   guardarUsuarios();
   registrarAccion('Usuario eliminado', u.usuario);
   renderUsuarios();
-  toast('✓ Usuario eliminado. Sincronizando…');
-  await save();
-  syncToCloud(true);
+  toast('✓ Usuario eliminado');
+  save();
+  sincronizarAhora();
 }
 function exportarUsuarios(){
   if (!esAdmin()) return;
@@ -1109,7 +1109,7 @@ async function guardarMiCuenta(){
   sesionToken = tokenSesion(usuarioActual.pass);
   try { localStorage.setItem('nocSesion', JSON.stringify({ id:usuarioActual.id, ts:Date.now(), token:sesionToken })); } catch(e){}
   document.getElementById('miCuentaModal').classList.remove('open');
-  try { await syncToCloud(true); } catch(e){}
+  sincronizarAhora();
   toast('✓ Mi cuenta actualizada');
 }
 function cambiarClaveUsuario(id){
@@ -1332,7 +1332,19 @@ async function loadLocal(){
 }
 
 async function save(){ sanitizeDB(); await saveLocal(); markDirty(); scheduleSync(); updateSyncStatusBox(); }
-function scheduleSync(){ if (DB.autoSync === 'off') return; if (syncTimer) clearTimeout(syncTimer); setSyncBadge('⏳ Pendiente…','warn'); syncTimer = setTimeout(()=>{ syncToCloud(true); }, 8000); }
+function scheduleSync(){
+  if (DB.autoSync === 'off') return;
+  if (syncTimer) clearTimeout(syncTimer);
+  setSyncBadge(syncInProgress ? '☁️ Sincronizando…' : '⏳ Pendiente…', syncInProgress ? 'info' : 'warn');
+  syncTimer = setTimeout(()=>{ syncToCloud(true); }, 8000);
+}
+function sincronizarAhora(){
+  if (DB.autoSync === 'off') return;
+  if (syncTimer){ clearTimeout(syncTimer); syncTimer = null; }
+  if (syncInProgress){ setSyncBadge('☁️ Sincronizando…','info'); return; }
+  if (!driveStateReady){ setSyncBadge('⏳ Esperando Drive…','warn'); return; }
+  syncToCloud(true);
+}
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',3500); }
 function showTab(id, el){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); el.classList.add('active'); ['agenda','evid','res'].forEach(x=>document.getElementById('tab-'+x).style.display='none'); document.getElementById('tab-'+id).style.display='block'; }
 function setTabEvid(){
@@ -1754,7 +1766,12 @@ function collectMasterUpdates(){
 function renderMasterInfo(){ const el = document.getElementById('masterInfo'); if (!el) return; const lastSync = localStorage.getItem('nocLastMasterSync'); if (!lastSync){ el.innerHTML = '<span style="color:var(--warn)">⚠ Sin sincronizar</span>'; } else { el.innerHTML = '✓ Sincronizado · ' + new Date(lastSync).toLocaleString('es-VE'); } }
 
 async function syncToCloud(silent){
-  if (syncInProgress) return;
+  if (syncInProgress){
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(()=>{ syncToCloud(true); }, 8000);
+    setSyncBadge('☁️ Sincronizando…','info');
+    return;
+  }
   if (!isOnline()){ setSyncBadge('📴 Sin conexión','warn'); return; }
   if (!driveStateReady){ if (!silent) toast('⏳ Esperando Drive…'); setTimeout(() => { if (driveStateReady && !syncInProgress) syncToCloud(silent); }, 8000); return; }
   if (syncTimer){ clearTimeout(syncTimer); syncTimer = null; }

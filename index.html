@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v92</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v93</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -873,6 +873,16 @@ function epochSesion(){ return localStorage.getItem('nocSesionEpoch') || '0'; }
 function tokenSesion(pass){ return hashPass(String(pass||'') + '|' + epochSesion()); }
 function hashPass(s){ const str = String(s == null ? '' : s); let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i); return (h >>> 0).toString(16); }
 function guardarUsuarios(){ try { localStorage.setItem('nocUsuarios', JSON.stringify(usuarios)); } catch(e){} }
+function guardarUsuariosEnDrive(){
+  try {
+    const indexData = buildIndex();
+    callBackendWrite({ action:'saveIndex', index: JSON.stringify(indexData), deletions: [], deletedPhotos: [], deviceId: getDeviceId() }).catch(()=>{});
+    if (!syncInProgress){
+      setSyncBadge('✓ Usuarios guardados','ok');
+      setTimeout(() => { const b=document.getElementById('syncBadge'); if (b && b.textContent.indexOf('Usuarios guardados')>=0) b.style.display='none'; }, 2500);
+    }
+  } catch(e){}
+}
 function cargarUsuarios(){
   try { usuarios = JSON.parse(localStorage.getItem('nocUsuarios') || '[]'); } catch(e){ usuarios = []; }
   if (!Array.isArray(usuarios) || !usuarios.length){
@@ -1003,8 +1013,7 @@ function crearUsuario(){
   const codigoOculto = '__USR__' + usr;
   DB.hiddenClients = (DB.hiddenClients || []).filter(x => String(x).trim().toLowerCase() !== codigoOculto.toLowerCase());
   usuarios.push({ id:'u_' + Date.now().toString(36), usuario:usr, nombre:nom, cedula:ced, telefono:tel, pass:hashPass(pass), admin:adm, creado:Date.now() });
-  guardarUsuarios(); markDirty(); scheduleSync();
-  sincronizarAhora();
+  guardarUsuarios(); markDirty(); guardarUsuariosEnDrive();
   registrarAccion('Usuario creado', usr + (adm ? ' (administrador)' : ''));
   ['nuNombre','nuCedula','nuTelefono','nuUser','nuPass'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('nuAdmin').checked = false;
@@ -1015,7 +1024,7 @@ function crearUsuario(){
 function cambiarRolUsuario(id){
   const u = usuarios.find(x => x.id === id); if (!u || u.id === (usuarioActual && usuarioActual.id)) return;
   u.admin = !u.admin;
-  guardarUsuarios(); markDirty(); scheduleSync();
+  guardarUsuarios(); markDirty(); guardarUsuariosEnDrive();
   registrarAccion('Rol modificado', u.usuario + (u.admin ? ' → administrador' : ' → usuario'));
   renderUsuarios();
 }
@@ -1031,8 +1040,8 @@ async function borrarUsuario(id){
   registrarAccion('Usuario eliminado', u.usuario);
   renderUsuarios();
   toast('✓ Usuario eliminado');
-  save();
-  sincronizarAhora();
+  saveLocal();
+  guardarUsuariosEnDrive();
 }
 function exportarUsuarios(){
   if (!esAdmin()) return;
@@ -1062,7 +1071,7 @@ function importarUsuarios(input){
         if (idx >= 0) usuarios[idx] = limpio; else if (usuarios.length < MAX_USUARIOS) usuarios.push(limpio);
         n++;
       });
-      guardarUsuarios(); markDirty(); scheduleSync();
+      guardarUsuarios(); markDirty(); guardarUsuariosEnDrive();
       registrarAccion('Usuarios importados', n + ' usuario(s)');
       renderUsuarios();
       toast('✓ ' + n + ' usuario(s) importados');
@@ -1102,14 +1111,13 @@ async function guardarMiCuenta(){
   if (!cambios){ toast('⚠ No hay cambios que guardar'); return; }
   const idx = usuarios.findIndex(x => x.id === usuarioActual.id);
   if (idx >= 0) usuarios[idx] = usuarioActual;
-  guardarUsuarios(); markDirty(); scheduleSync();
+  guardarUsuarios(); markDirty(); guardarUsuariosEnDrive();
   registrarAccion('Mi cuenta actualizada', usuarioActual.usuario);
   aplicarPermisos();
   localStorage.setItem('nocSesionEpoch', String(Date.now()));
   sesionToken = tokenSesion(usuarioActual.pass);
   try { localStorage.setItem('nocSesion', JSON.stringify({ id:usuarioActual.id, ts:Date.now(), token:sesionToken })); } catch(e){}
   document.getElementById('miCuentaModal').classList.remove('open');
-  sincronizarAhora();
   toast('✓ Mi cuenta actualizada');
 }
 function cambiarClaveUsuario(id){
@@ -1117,7 +1125,7 @@ function cambiarClaveUsuario(id){
   const nueva = prompt('Nueva contraseña para ' + u.usuario + ':');
   if (!nueva) return;
   u.pass = hashPass(nueva);
-  guardarUsuarios(); markDirty(); scheduleSync();
+  guardarUsuarios(); markDirty(); guardarUsuariosEnDrive();
   registrarAccion('Contraseña cambiada', u.usuario);
   renderUsuarios();
   toast('✓ Contraseña actualizada');

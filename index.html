@@ -633,6 +633,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   <button class="btn btn-green" onclick="exportExcel()">⬇️ Excel</button>
   <button class="btn btn-primary" onclick="abrirInformeMateriales()">🧰 Materiales</button>
   <button class="btn btn-primary" data-admin onclick="antiTajadaManual()" title="Restaura clientes ocultos o borrados por error">🛡️ Anti TAJADA</button>
+  <button class="btn btn-primary" onclick="localStorage.setItem('nocDeletedClients', JSON.stringify({})); window.location.reload();" title="Restaurar clientes eliminados">🗂️ Restaurar clientes</button>
   <button class="btn btn-primary" data-admin onclick="reconstruirVisitasDesdeFotos()" title="Crea visitas que tengan fotos pero ya no estén en la agenda">♻️ Recuperar visitas</button>
   <button class="btn btn-primary" data-admin onclick="abrirUsuarios()">👥 Usuarios</button>
   <button class="btn btn-primary" data-admin onclick="abrirAuditoria()">📜 Auditoría</button>

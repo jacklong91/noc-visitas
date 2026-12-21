@@ -448,7 +448,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
         <span id="syncBadge" style="display:none;font-size:.62rem;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:12px;"></span>
         <span id="activeUsersBadge" style="display:none;font-size:.62rem;background:rgba(34,197,94,.2);color:#4ade80;padding:1px 6px;border-radius:12px;cursor:pointer" onclick="showActiveUsersModal()"></span>
         <span id="userBadge" style="display:none;font-size:.6rem;background:rgba(192,132,252,.18);color:#e9d5ff;padding:1px 7px;border-radius:12px"></span>
-        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v96</span>
+        <span style="font-size:.58rem;color:var(--muted);padding:1px 4px">v97</span>
       </p>
     </div>
     <button class="icon-btn" onclick="toggleSearch()" title="Buscar cliente">🔍</button>
@@ -476,7 +476,7 @@ canvas.sig{width:100%;height:150px;background:#fff;border-radius:10px;touch-acti
   </div>
 </div>
 <div class="search-bar" id="searchBar">
-  <input class="search" id="search" placeholder="🔍 Cliente, código o fecha (12/10/2026)" oninput="onSearchInput()">
+  <input class="search" id="search" placeholder="🔍 Cliente, código o fecha — agenda y evidencias" oninput="onSearchInput()">
   <button class="btn btn-gray" style="padding:10px 14px;flex-shrink:0" onclick="toggleSearch(false)">✕</button>
 </div>
 <main>
@@ -1205,12 +1205,8 @@ function sanitizeDB(){
   if (!DB.photos || typeof DB.photos !== 'object') DB.photos = {};
   if (!DB.evid || typeof DB.evid !== 'object') DB.evid = {};
   if (!Array.isArray(DB.customClients)) DB.customClients = [];
-  DB.hiddenClients = [];
-  try {
-    localStorage.removeItem('nocDeletedClients');
-    localStorage.removeItem('nocDeletedVisits');
-    localStorage.removeItem('nocDeletedPhotos');
-  } catch(e){}
+  if (!Array.isArray(DB.hiddenClients)) DB.hiddenClients = [];
+  DB.hiddenClients = DB.hiddenClients.filter(c => !CLIENTES_RESTAURADOS.includes(String(c).trim()));
   
   if (typeof window !== 'undefined' && window.DATOS_RESTAURADOS){
     Object.keys(window.DATOS_RESTAURADOS).forEach(cod => {
@@ -1840,7 +1836,7 @@ async function syncToCloud(silent){
         toast('⚠ Sincronización fallida tras reintentos. Revisa conexión.');
       }
     }
-  }, 600000);
+  }, 120000);
   let done = 0, failed = 0;
   try {
     sanitizeDB();
@@ -1877,7 +1873,7 @@ async function syncToCloud(silent){
     } catch(e){ console.warn('No se pudo generar el Excel de sincronización:', e); }
     const resp = await Promise.race([
       callBackendWriteAndRead({ action:'saveIndex', index: JSON.stringify(indexData), deletions, deletedPhotos, deviceId: getDeviceId(), excelBase64 }),
-      new Promise(r => setTimeout(() => r({ ok:false, timeout:true }), 600000))
+      new Promise(r => setTimeout(() => r({ ok:false, timeout:true }), 120000))
     ]);
     if (resp && resp.timeout) toast('⚠ Drive tardó demasiado. Se reintentará.');
     if (!resp || !resp.ok || !resp.merged){
@@ -2308,10 +2304,11 @@ function unificarClientesDuplicados(){
 }
 function allClients(){
   const hidden = new Set((DB.hiddenClients || []).map(x => String(x).trim()).filter(x => !esAntiTajada(x) && getVisits(x).length === 0 && !(DB.customClients || []).some(c => String(c.codigo).trim() === x)));
+  const borrados = new Set(getDeletedClients());
   const map = new Map();
   CLIENTES.forEach(c => { const cod = String(c.codigo).trim(); if (cod) map.set(cod, c); });
   (DB.customClients || []).forEach(c => { const cod = String(c && c.codigo).trim(); if (cod) map.set(cod, c); });
-  return Array.from(map.values()).filter(c => !hidden.has(String(c.codigo).trim()));
+  return Array.from(map.values()).filter(c => !hidden.has(String(c.codigo).trim()) && !borrados.has(String(c.codigo).trim()));
 }
 function aplicarPermisos(){
   const admin = esAdmin();
@@ -3627,7 +3624,9 @@ function renderEvid(){
   const fragEvid = document.createDocumentFragment();
   const folders = [];
   let totalArchivos = 0;
+  const qEvid = (document.getElementById('search') ? document.getElementById('search').value || '' : '').trim().toLowerCase();
   allClients().forEach(c => {
+    if (qEvid && !String(c.codigo).toLowerCase().includes(qEvid) && !String(c.nombre || '').toLowerCase().includes(qEvid)) return;
     const fotos = safeArray(DB.photos[c.codigo]).filter(p => p && p.filename && evidFechaEnRango(p.fechaVisita)).length;
     const visits = getVisits(c.codigo);
     const firmas = visits.filter(v => v && v.firma && typeof v.firma === 'object' && (v.firma.fileId || v.firma.data) && evidFechaEnRango(v.fecha || v.firma.fechaVisita)).length;
@@ -3635,7 +3634,7 @@ function renderEvid(){
     if (total > 0){ folders.push({ codigo: c.codigo, nombre: c.nombre, fotos, firmas, total }); totalArchivos += total; }
   });
   const sup = DB.evid['super_sig'];
-  if (sup && typeof sup === 'object' && (sup.fileId || sup.data)){ folders.push({ codigo: '_supervisor', nombre: 'Supervisor NOC', fotos: 0, firmas: 1, total: 1 }); totalArchivos += 1; }
+  if (sup && typeof sup === 'object' && (sup.fileId || sup.data) && (!qEvid || 'supervisor noc'.includes(qEvid))){ folders.push({ codigo: '_supervisor', nombre: 'Supervisor NOC', fotos: 0, firmas: 1, total: 1 }); totalArchivos += 1; }
   const emptyEl = document.getElementById('evidEmpty');
   if (emptyEl){
     emptyEl.style.display = folders.length ? 'none' : 'block';
@@ -4304,7 +4303,7 @@ async function abrirWhatsAppVisita(){
 function resetAll(){ if (!confirm('¿Borrar datos locales? (No borra Drive)')) return; if (typeof localForage !== 'undefined') localForage.removeItem('nocVisitasDB'); localStorage.removeItem('nocDirty'); localStorage.removeItem('nocLastSync'); localStorage.removeItem('nocLastLoadOk'); localStorage.removeItem('nocDeletedVisits'); localStorage.removeItem('nocDeletedPhotos'); localStorage.removeItem('nocLastMasterSync'); localStorage.removeItem('nocLastMasterDebug'); DB = { visits:{}, photos:{}, evid:{}, month:getMesAnioActual(), resp:'', customClients:[], hiddenClients:[], comp:'media', autoSync:'on' }; driveStateReady = false; formsAbiertos.clear(); renderAgenda(); renderEvid(); renderResumen(); toast('Datos locales borrados'); }
 let searchDebounce = null;
 function toggleSearch(force){ const bar = document.getElementById('searchBar'); const open = (force !== undefined) ? force : !bar.classList.contains('open'); bar.classList.toggle('open', open); if (open){ const inp = document.getElementById('search'); setTimeout(() => { inp.focus(); inp.select(); }, 60); } }
-function onSearchInput(){ if (searchDebounce) clearTimeout(searchDebounce); searchDebounce = setTimeout(renderAgenda, 200); }
+function onSearchInput(){ if (searchDebounce) clearTimeout(searchDebounce); searchDebounce = setTimeout(() => { try { renderAgenda(); } catch(e){} try { renderEvid(); } catch(e){} }, 200); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('searchBar').classList.contains('open')) toggleSearch(false); });
 let lastStats = { r: 0, p: 0, n: 0, s: 0, total: 0 };
 function drawChart(){

@@ -1205,7 +1205,49 @@ function sanitizeDB(){
   if (!DB.evid || typeof DB.evid !== 'object') DB.evid = {};
   if (!Array.isArray(DB.customClients)) DB.customClients = [];
   DB.hiddenClients = [];
-  try { localStorage.removeItem('nocDeletedClients'); } catch(e){}
+  try {
+    localStorage.removeItem('nocDeletedClients');
+    localStorage.removeItem('nocDeletedVisits');
+    localStorage.removeItem('nocDeletedPhotos');
+  } catch(e){}
+  
+  const codigos = new Set(CLIENTES.map(c => String(c.codigo).trim()));
+  (DB.customClients || []).forEach(c => { if(c && c.codigo) codigos.add(String(c.codigo).trim()); });
+  if (typeof CLIENTES_RESTAURADOS !== 'undefined' && Array.isArray(CLIENTES_RESTAURADOS)) {
+    CLIENTES_RESTAURADOS.forEach(c => codigos.add(String(c).trim()));
+  }
+
+  codigos.forEach(cod => {
+    const arr = ensureVisitsArr(cod);
+    if (!arr.length){
+      arr.push({
+        id: 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+        fecha: new Date().toISOString().split('T')[0],
+        hora: '09:00',
+        estado: 'Pendiente',
+        obs: 'Visita restaurada automáticamente',
+        gps: null,
+        days: [0],
+        materiales: [],
+        updatedAt: new Date().toISOString()
+      });
+    }
+  });
+
+  const ahora = new Date().toISOString();
+  for (const cod in DB.photos){
+    const fotos = safeArray(DB.photos[cod]);
+    const fechas = Array.from(new Set(fotos.map(p => p && p.fechaVisita).filter(Boolean)));
+    if (!fechas.length) continue;
+    const arr = ensureVisitsArr(cod);
+    for (const fecha of fechas){
+      if (arr.some(v => v && v.fecha === fecha)) continue;
+      const di = fechaADiaIndex(fecha);
+      const nv = { id:'v_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), fecha:fecha, hora:'', tipoVisita:'Rutina', estado:'Realizada', obs:'Visita recuperada desde fotos', gps:null, days:(di >= 0 ? [di] : []), materiales:[], updatedAt:ahora };
+      arr.push(nv);
+      fotos.forEach(p => { if (p && p.fechaVisita === fecha && !p.visitId) p.visitId = nv.id; });
+    }
+  }
   if (!DB.comp) DB.comp = 'media';
   if (!DB.autoSync) DB.autoSync = 'on';
   if (typeof DB.month !== 'string' || !DB.month) DB.month = getMesAnioActual();
